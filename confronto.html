@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Low Row 3D: versione 1 e versione atlante a confronto</title>
+<style>
+  body{margin:0;background:#f1efe9;color:#1c2430;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #dcd8cd;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  h1{font-size:1.05rem;margin:0 12px 0 0}
+  .grp{display:flex;border:1px solid #dcd8cd;border-radius:8px;overflow:hidden}
+  .grp button{border:0;background:#fff;padding:6px 10px;font:inherit;cursor:pointer}
+  .grp button+button{border-left:1px solid #dcd8cd}
+  .grp button[aria-pressed="true"]{background:#0b6e8f;color:#fff}
+  input[type=range]{flex:1;min-width:180px;accent-color:#0b6e8f}
+  .fase{min-width:90px;color:#5d6878}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  figure{margin:0;background:#fff;border:1px solid #dcd8cd;border-radius:10px;overflow:hidden}
+  figcaption{padding:6px 10px;font-weight:600;border-bottom:1px solid #dcd8cd}
+  figcaption span{font-weight:400;color:#5d6878}
+  iframe{display:block;width:100%;height:760px;border:0}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Confronto</h1>
+  <div class="grp" id="views">
+    <button data-v="tq" aria-pressed="true">Tre quarti</button><button data-v="side">Di lato</button><button data-v="back">Da dietro</button><button data-v="front">Davanti</button>
+  </div>
+  <div class="grp" id="modes">
+    <button data-m="body">Corpo</button><button data-m="musc" aria-pressed="true">Muscoli</button><button data-m="deep">Muscoli profondi</button>
+  </div>
+  <div class="grp"><button id="play" aria-pressed="false">Muovi</button></div>
+  <input id="t" type="range" min="0" max="1000" value="30" aria-label="Istante del movimento">
+  <span class="fase" id="fase">partenza</span>
+</header>
+<main>
+  <figure><figcaption>Versione 1 <span>· corpo e scheletro di Blender Studio, muscoli costruiti a mano</span></figcaption>
+    <iframe id="a" src="low-row-3d.html"></iframe></figure>
+  <figure><figcaption>Versione atlante <span>· pelle, ossa e muscoli di Z-Anatomy, un solo corpo</span></figcaption>
+    <iframe id="b" src="atlante/low-row-3d.html"></iframe></figure>
+</main>
+<script>
+const frames=[document.getElementById('a'),document.getElementById('b')];
+let view='tq', mode='musc', t=.03, playing=false, last=null;
+const api=f=>f.contentWindow&&f.contentWindow.__lr;
+function apply(){
+  for(const f of frames){ const L=api(f); if(!L) continue; L.setView(view); L.setMode(mode); L.setT(t); }
+}
+function setT(v){
+  t=v; document.getElementById('t').value=Math.round(v*1000);
+  const T=6.6, s=v*T; document.getElementById('fase').textContent= s<.6?'partenza': s<2.6?'tira': s<3.6?'pausa':'torna';
+  for(const f of frames){ const L=api(f); if(L) L.setT(t); }
+}
+document.getElementById('views').onclick=e=>{ if(!e.target.dataset.v) return; view=e.target.dataset.v;
+  for(const b of e.currentTarget.children) b.setAttribute('aria-pressed',b===e.target); apply(); };
+document.getElementById('modes').onclick=e=>{ if(!e.target.dataset.m) return; mode=e.target.dataset.m;
+  for(const b of e.currentTarget.children) b.setAttribute('aria-pressed',b===e.target); apply(); };
+document.getElementById('t').oninput=e=>{ playing=false; document.getElementById('play').setAttribute('aria-pressed',false); setT(e.target.value/1000); };
+document.getElementById('play').onclick=e=>{ playing=!playing; e.currentTarget.setAttribute('aria-pressed',playing); };
+function frame(now){
+  if(playing && last!==null){ let v=t+(now-last)/1000/6.6; if(v>=1) v-=1; setT(v); }
+  last=now; requestAnimationFrame(frame);
+}
+// le due pagine caricano il modello con calma: riprovo finché sono pronte
+let tries=0; const wait=setInterval(()=>{ apply(); if(frames.every(api) || ++tries>40) clearInterval(wait); },500);
+requestAnimationFrame(frame);
+window.__confronto={set:(v,m,tt)=>{view=v;mode=m;t=tt;apply();
+  for(const b of document.getElementById('views').children) b.setAttribute('aria-pressed',b.dataset.v===v);
+  for(const b of document.getElementById('modes').children) b.setAttribute('aria-pressed',b.dataset.m===m);
+  setT(tt);}};
+</script>
+</body>
+</html>

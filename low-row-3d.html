@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Low Row Technogym Selection in 3D</title>
+<style>
+  :root{
+    --bg:#f1efe9; --card:#fff; --ink:#1c2430; --muted:#5d6878; --line:#dcd8cd;
+    --accent:#0b6e8f; --pull:#c0392b; --hold:#8e1f14; --ret:#2f7fb8; --rest:#9aa4b1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.5rem;margin:0 0 2px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .stage{position:relative;background:linear-gradient(#f7f5f0,#e6e2d8);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:min(72vh,640px);touch-action:none;cursor:grab}
+  .bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+  .bar.top{top:10px}.bar.bot{bottom:10px}
+  .bar>*{pointer-events:auto}
+  .grp{display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .grp button{border:0;border-radius:0;background:transparent;padding:7px 12px}
+  .grp button+button{border-left:1px solid var(--line)}
+  button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+  button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+  .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
+  .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
+  .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+  .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
+  .cueText{font-size:1.15rem;font-weight:600;min-height:2.9em;display:flex;align-items:center}
+  .breath{color:var(--muted);font-size:.95rem;text-align:right;min-width:86px}
+  .tempo{position:relative;height:30px;margin-top:10px;display:flex;border-radius:8px;overflow:hidden;font-size:.78rem;color:#fff;font-weight:600}
+  .tempo div{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  .tempo .mark{position:absolute;top:0;bottom:0;width:3px;background:#111}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+  .count{color:var(--muted);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:2px 4px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend span{color:var(--muted)}
+  .note{color:var(--muted);font-size:.85rem;margin:12px 4px 0}
+  @media (max-width:760px){.cue{grid-template-columns:1fr}.breath{text-align:left}.hint{display:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<main>
+  <h1>Low Row in 3D</h1>
+  <p class="sub">Technogym Selection. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="tq" aria-pressed="true">Tre quarti</button>
+        <button data-v="side">Di lato</button>
+        <button data-v="back">Da dietro</button>
+        <button data-v="front">Davanti</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags" aria-pressed="true">Nomi</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+  </div>
+
+  <div class="card">
+    <div class="cue">
+      <div class="phase" id="phase">Partenza</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" aria-hidden="true">
+      <div style="flex:.6;background:var(--rest)"></div>
+      <div style="flex:2;background:var(--pull)">tira · 2 s</div>
+      <div style="flex:1;background:var(--hold)">pausa · 1 s</div>
+      <div style="flex:3;background:var(--ret)">torna · 3 s</div>
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count">Ripetizione 1 di 10</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Trapezio e romboidi <span>· lavoro principale</span></div>
+      <div><i style="background:#d9695c"></i>Gran dorsale <span>· aiuta</span></div>
+      <div><i style="background:#d97a1e"></i>Deltoide posteriore e bicipite <span>· aiutano</span></div>
+      <div><i style="background:#e6c9bf"></i>A riposo</div>
+    </div>
+    <p class="note">Corpo e scheletro vengono dal pacchetto Human Base Meshes di Blender Studio (licenza CC0), messi in posa in Blender; i muscoli sono modellati sopra. Ogni muscolo è teso tra i suoi attacchi sulle ossa: quando scapole e braccia si muovono, si accorcia e si gonfia davvero. Forme e attacchi sono semplificati. La macchina è ricostruita dalle figure del manuale Technogym Selection Low Row: le misure vanno confrontate con quella vera.</p>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const lerp = (a,b,t) => a+(b-a)*t;
+const clamp = u => Math.max(0,Math.min(1,u));
+const ease = u => {u=clamp(u); return u*u*(3-2*u);};
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+
+/* ---------- scena ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,.1,30);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.target.set(0,.78,.32);
+controls.minDistance=1.2; controls.maxDistance=7; controls.maxPolarAngle=Math.PI*.52;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a0,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-2.2,4,-1.6); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2.4,bottom:-1,near:.5,far:9});
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.7); fill.position.set(2,1.5,2.5); scene.add(fill);
+
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.6,64),new THREE.ShadowMaterial({opacity:.18}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.56,96),new THREE.MeshBasicMaterial({color:0xbdb6a6}));
+ring.rotation.x=-Math.PI/2; ring.position.y=.001; scene.add(ring);
+
+/* ---------- materiali ---------- */
+const M={
+  frame:new THREE.MeshStandardMaterial({color:0xd9d6cf,metalness:.35,roughness:.45}),
+  dark:new THREE.MeshStandardMaterial({color:0x3a3f47,metalness:.3,roughness:.6}),
+  pad:new THREE.MeshStandardMaterial({color:0x4a2f28,roughness:.8}),
+  plate:new THREE.MeshStandardMaterial({color:0x2c3138,metalness:.5,roughness:.5}),
+  yellow:new THREE.MeshStandardMaterial({color:0xf2c200,roughness:.5}),
+  cover:new THREE.MeshStandardMaterial({color:0x8f959d,transparent:true,opacity:.22,roughness:.3,depthWrite:false}),
+  skin:new THREE.MeshStandardMaterial({color:0xc9d0d8,roughness:.75,transparent:true}),
+  bone:new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:.8,side:THREE.DoubleSide})
+};
+const UP=V(0,1,0);
+function mesh(geo,mat,parent=scene,shadow=true){const m=new THREE.Mesh(geo,mat); m.castShadow=shadow; parent.add(m); return m;}
+function box(w,h,d,mat,x,y,z,parent){const m=mesh(new THREE.BoxGeometry(w,h,d),mat,parent); m.position.set(x,y,z); return m;}
+function rod(a,b,r,mat,parent){ // cilindro fisso tra due punti
+  const d=b.clone().sub(a), m=mesh(new THREE.CylinderGeometry(r,r,d.length(),18),mat,parent);
+  m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.normalize()); return m;
+}
+function tube(pts,r,mat,parent){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,r,14,false),mat,parent);}
+
+/* ---------- macchina ---------- */
+const machine=new THREE.Group(); scene.add(machine);
+// basamento
+box(.09,.05,1.45,M.frame,0,.03,.48,machine);
+box(.72,.05,.09,M.frame,0,.03,-.2,machine);
+box(.78,.05,.09,M.frame,0,.03,1.08,machine);
+box(.72,.04,.06,M.frame,0,.03,.71,machine);   // traversa sotto i perni delle leve
+// torre: due archi tubolari, cappello, carter trasparente, pacco pesi con le guide
+// (arretrata di 10 cm rispetto alle leve: così leve e impugnature non passano dentro i tubi)
+for(const x of [-.2,.2])
+  tube([V(x,.04,.72),V(x,1.28,.72),V(x,1.47,.78),V(x,1.53,.9),V(x,1.47,1.02),V(x,1.28,1.08),V(x,.04,1.08)],.026,M.frame,machine);
+box(.34,.07,.3,M.dark,0,1.53,.9,machine);
+box(.36,1.36,.3,M.cover,0,.78,.9,machine).castShadow=false;
+rod(V(-.07,.06,.9),V(-.07,1.48,.9),.009,M.frame,machine);
+rod(V(.07,.06,.9),V(.07,1.48,.9),.009,M.frame,machine);
+const NPL=14, SEL=5, stackLift=new THREE.Group(); machine.add(stackLift);
+for(let i=0;i<NPL;i++){
+  const top=i>=NPL-SEL;
+  box(.27,.027,.13,M.plate,0,.1+i*.031,.9,top?stackLift:machine);
+}
+box(.035,.014,.05,M.yellow,0,.1+(NPL-SEL)*.031,.82,stackLift); // perno del carico
+rod(V(0,.1+NPL*.031,.9),V(0,1.46,.9),.005,M.dark,stackLift);
+// cuscinetto del petto sul suo montante
+tube([V(0,.05,.4),V(0,.6,.37),V(0,.92,.3),V(0,.99,.185)],.024,M.frame,machine);
+const padGeo=new THREE.CapsuleGeometry(.075,.07,6,18);
+const pad=mesh(padGeo,M.pad,machine); pad.scale.set(1.25,1,.42); pad.position.set(0,1.0,.147);
+// sedile sul montante inclinato, con la leva gialla dietro
+rod(V(0,.05,.14),V(0,.46,-.01),.028,M.frame,machine);
+const seatShape=new THREE.Shape(new THREE.CatmullRomCurve3(
+  [[-.165,-.2],[.165,-.2],[.185,-.07],[.085,.17],[-.085,.17],[-.185,-.07]].map(p=>V(p[0],p[1],0)),true,'catmullrom',.6).getPoints(48).map(p=>new THREE.Vector2(p.x,p.y)));
+const seatGeo=new THREE.ExtrudeGeometry(seatShape,{depth:.04,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:4});
+seatGeo.rotateX(Math.PI/2);     // la sagoma va in orizzontale, lo spessore verso il basso
+const seat=mesh(seatGeo,M.pad,machine); seat.position.set(0,.505,-.01);
+box(.05,.014,.1,M.yellow,0,.435,-.2,machine);
+// poggiapiedi
+for(const s of [-1,1]){
+  rod(V(0,.14,.5),V(s*.27,.14,.5),.014,M.frame,machine);
+  rod(V(s*.14,.14,.5),V(s*.27,.14,.5),.022,M.dark,machine);
+}
+// leve: incernierate in basso, una per lato, ruotano intorno all'asse del perno
+const PIV={y:.12,z:.71}, LEVX=.22, SWEEP=-29*Math.PI/180;
+const HAND0=V(0,.94,-.07);            // maniglia rispetto al perno, alla partenza
+const levers=[];
+const LEVOUT=.08;                     // in basso la leva sta 8 cm più in fuori, accanto alla torre
+for(const s of [-1,1]) rod(V(s*(LEVX+LEVOUT),.03,PIV.z),V(s*(LEVX+LEVOUT),PIV.y,PIV.z),.02,M.dark,machine);
+for(const s of [-1,1]){
+  const g=new THREE.Group(); g.position.set(s*LEVX,PIV.y,PIV.z); machine.add(g);
+  tube([V(s*LEVOUT,0,0),V(s*LEVOUT,.3,.03),V(s*LEVOUT*.62,.5,-.08),V(0,.62,-.13),V(0,.8,-.125),HAND0.clone()],.022,M.frame,g);
+  const grip=mesh(new THREE.CylinderGeometry(.018,.018,.15,16),M.dark,g); grip.position.set(0,HAND0.y+.05,HAND0.z);
+  const hub=mesh(new THREE.CylinderGeometry(.05,.05,.04,24),M.dark,g); hub.rotation.z=Math.PI/2; hub.position.x=s*LEVOUT;
+  levers.push(g);
+}
+
+/* ---------- corpo e muscoli: modellati in Blender (build_body.py), caricati da low-row.glb ---------- */
+// le stesse misure usate in build_body.py: la posa modellata è la partenza (braccia tese, scapole aperte)
+// le misure vengono da low-row-rig.json, scritto da build_body2.py insieme al modello
+let RIG=null, REST=null;
+const shift=(s,sc)=>V(s*lerp(.02,-.018,sc), -.012*sc, lerp(.007,-.004,sc));   // scapola: aperta -> stretta
+function joints(s,sc,hy,hz){
+  const {LA,LB,LW}=RIG;
+  const S=V(s*RIG.SN[0],RIG.SN[1],RIG.SN[2]).add(shift(s,sc)), H=V(s*LEVX,PIV.y+hy,PIV.z+hz);
+  const dv=H.clone().sub(S), d=Math.min(dv.length(),LA+LB-.002), al=dv.clone().normalize();
+  const x0=(LA*LA-LB*LB+d*d)/(2*d), h=Math.sqrt(Math.max(0,LA*LA-x0*x0));
+  const pole=V(s*.15,-.75,-.55); pole.addScaledVector(al,-pole.dot(al)).normalize();   // gomiti stretti ai fianchi
+  const E=S.clone().addScaledVector(al,x0).addScaledVector(pole,h);
+  return {S,E,H,W:E.clone().lerp(H,LW/LB),pole,sh:shift(s,sc)};
+}
+
+// aspetto dei muscoli: ventre rosso con le fibre, tendini chiari alle estremità
+function muscleTex(t0,t1){
+  const mk=()=>{const c=document.createElement('canvas'); c.width=c.height=256; return c;};
+  const a=mk(), b=mk(), g=a.getContext('2d'), e=b.getContext('2d');
+  const grad=(ctx,end,mid)=>{const gr=ctx.createLinearGradient(0,0,256,0);
+    gr.addColorStop(0,end); gr.addColorStop(t0,mid); gr.addColorStop(1-t1,mid); gr.addColorStop(1,end); ctx.fillStyle=gr; ctx.fillRect(0,0,256,256);};
+  grad(g,'#ece4d4','#b4564a'); grad(e,'#000','#fff');
+  for(let y=0;y<256;y+=3){ // fibre
+    g.strokeStyle=(y/3)%2?'rgba(70,12,6,.22)':'rgba(255,235,225,.16)'; g.lineWidth=1+Math.random();
+    g.beginPath(); g.moveTo(0,y+Math.random()*2); g.lineTo(256,y+Math.random()*2); g.stroke();
+  }
+  const tx=c=>{const t=new THREE.CanvasTexture(c); t.wrapS=THREE.ClampToEdgeWrapping; t.wrapT=THREE.RepeatWrapping; t.repeat.set(1,2); t.flipY=false; return t;};
+  const map=tx(a); map.colorSpace=THREE.SRGBColorSpace;
+  return {map,emissiveMap:tx(b)};
+}
+// nome, osso dell'origine, osso dell'inserzione, quanto presto la fibra segue l'inserzione, colore, strato, tendini
+const MDEF={
+  trap:['torso','scap',1,0xc21f14,'sup',[.14,.12]],
+  romb:['torso','scap',1,0xc21f14,'deep',[.1,.1]],
+  dors:['torso','hum',2.8,0xc21f14,'sup',[.32,.1]],
+  delt:['scap','hum',1,0xd9641a,'sup',[.1,.16]],
+  bic:['scap','fore',1,0xd9641a,'arm',[.16,.16]]
+};
+const parts={}, muscles=[], bones=[];
+const isBone=n=>/^(scapola|ossa|omero|radio|clav|manoossa)/.test(n);
+fetch('low-row-rig.json').then(r=>r.json()).then(rig=>{
+  RIG=rig; REST={1:joints(1,0,HAND0.y,HAND0.z), [-1]:joints(-1,0,HAND0.y,HAND0.z)};
+  pad.position.z=rig.chestFront+.034;
+  new GLTFLoader().load('low-row.glb',g=>{
+  const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
+  for(const o of list){
+    const name=o.name; parts[name]=o; o.castShadow=true; o.frustumCulled=false;
+    if(name.startsWith('m_')){
+      const [,key,suf]=name.split('_'), d=MDEF[key], geo=o.geometry;
+      const morph=geo.morphAttributes.position?Float32Array.from(geo.morphAttributes.position[0].array):null;
+      geo.morphAttributes={}; o.updateMorphTargets();
+      const tex=muscleTex(...d[5]);
+      o.material=new THREE.MeshStandardMaterial({...tex,roughness:.5,emissive:d[3],emissiveIntensity:0,side:THREE.DoubleSide});
+      o.castShadow=false;
+      muscles.push({mesh:o,key,s:suf==='L'?1:-1,A:d[0],B:d[1],exp:d[2],layer:d[4],geo,morph,rest:Float32Array.from(geo.attributes.position.array)});
+    } else if(name.startsWith('clav_')){
+      o.material=M.bone;
+      bones.push({mesh:o,s:name.endsWith('L')?1:-1,A:'torso',B:'scap',exp:1,geo:o.geometry,morph:null,rest:Float32Array.from(o.geometry.attributes.position.array),bone:true});
+    } else if(name==='pelle'){
+      o.material=M.skin;       // le pose della pelle sono chiavi di forma, mescolate secondo il movimento
+    } else {
+      o.material=M.bone;
+      o.matrixAutoUpdate=false;
+    }
+  }
+  scene.add(g.scene); applyMode();
+  });
+});
+// sposta i vertici di un muscolo: l'origine segue un osso, l'inserzione l'altro, in mezzo una via di mezzo
+function skin(m,DA,DB,act){
+  const pos=m.geo.attributes.position.array, uv=m.geo.attributes.uv.array, r=m.rest, mo=m.morph, a=DA.elements, b=DB.elements;
+  for(let i=0,k=0;i<pos.length;i+=3,k+=2){
+    let x=r[i],y=r[i+1],z=r[i+2];
+    if(mo){x+=act*mo[i]; y+=act*mo[i+1]; z+=act*mo[i+2];}
+    const w=Math.pow(clamp(uv[k]),m.exp);
+    const ax=a[0]*x+a[4]*y+a[8]*z+a[12], ay=a[1]*x+a[5]*y+a[9]*z+a[13], az=a[2]*x+a[6]*y+a[10]*z+a[14];
+    const bx=b[0]*x+b[4]*y+b[8]*z+b[12], by=b[1]*x+b[5]*y+b[9]*z+b[13], bz=b[2]*x+b[6]*y+b[10]*z+b[14];
+    pos[i]=ax+(bx-ax)*w; pos[i+1]=ay+(by-ay)*w; pos[i+2]=az+(bz-az)*w;
+  }
+  m.geo.attributes.position.needsUpdate=true; m.geo.computeVertexNormals();
+  if(!m.bone) m.mesh.material.emissiveIntensity=clamp(act)*.85;
+}
+// il bicipite passa sopra il gomito: i suoi due capi ruotano in modo diverso e, mescolandoli, si schiaccerebbe.
+// Lo ricostruisco come un fuso tra i due attacchi: più corto = più grosso (il volume resta quello).
+const _a=V(), _b=V(), _ax=V(), _e1=V(), _e2=V(), _c=V();
+function spindle(m,J,R,act){
+  const a0=R.S.clone().lerp(R.E,.08), b0=R.E.clone().lerp(R.W,.16);
+  const a=J.S.clone().lerp(J.E,.08), b=J.E.clone().lerp(J.W,.16);
+  const L0=a0.distanceTo(b0), L=a.distanceTo(b), fat=Math.sqrt(L0/L)*(1+.18*clamp(act));
+  _ax.copy(b).sub(a).normalize();
+  _e1.copy(J.H).sub(J.E).normalize(); _e1.addScaledVector(_ax,-_e1.dot(_ax)).normalize();  // verso il lato di flessione
+  if(_e1.lengthSq()<.5) _e1.copy(J.pole).negate();
+  _e2.crossVectors(_ax,_e1);
+  a.addScaledVector(_e1,.016); b.addScaledVector(_e1,.006);   // appoggiato sull'osso, dal lato in cui si piega il gomito
+  const pos=m.geo.attributes.position.array, uv=m.geo.attributes.uv.array;
+  for(let i=0,k=0;i<pos.length;i+=3,k+=2){
+    const v=clamp(uv[k]), ang=uv[k+1]*Math.PI*2, sn=Math.sin(Math.PI*v);
+    const r=(.004+.019*Math.pow(sn,.75))*fat, cs=Math.cos(ang)*r, si=Math.sin(ang)*r;
+    _c.copy(a).lerp(b,v).addScaledVector(_e1,.012*sn);
+    pos[i]=_c.x+_e1.x*cs+_e2.x*si; pos[i+1]=_c.y+_e1.y*cs+_e2.y*si; pos[i+2]=_c.z+_e1.z*cs+_e2.z*si;
+  }
+  m.geo.attributes.position.needsUpdate=true; m.geo.computeVertexNormals();
+  m.mesh.material.emissiveIntensity=clamp(act)*.85;
+}
+const IDENT=new THREE.Matrix4(), _q=new THREE.Quaternion(), _m1=new THREE.Matrix4(), _m2=new THREE.Matrix4();
+// matrice che porta un pezzo dalla posa di partenza a quella attuale: ruota intorno al giunto e lo sposta
+function delta(out,j0,d0,j1,d1){
+  _q.setFromUnitVectors(d0.clone().normalize(),d1.clone().normalize());
+  return out.makeTranslation(j1.x,j1.y,j1.z).multiply(_m1.makeRotationFromQuaternion(_q)).multiply(_m2.makeTranslation(-j0.x,-j0.y,-j0.z));
+}
+const DM={1:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:new THREE.Matrix4(),hand:new THREE.Matrix4()},
+          [-1]:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:new THREE.Matrix4(),hand:new THREE.Matrix4()}};
+
+/* ---------- etichette ---------- */
+const TAGS=[
+  ['trapezio',()=>T.trap,'u'],['gran dorsale',()=>T.lat,'u'],['romboidi',()=>T.rhom,'d'],['deltoide posteriore',()=>T.delt,'u'],['bicipite',()=>T.bic,'u']
+].map(([txt,at,kind])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,at,kind};});
+const T={trap:V(),lat:V(),rhom:V(),delt:V(),bic:V()};
+
+/* ---------- tempo ---------- */
+const D={rest:.6,pull:2,hold:1,ret:3}, TT=D.rest+D.pull+D.hold+D.ret, REPS=10;
+function state(t){
+  if(t<D.rest) return {phase:'rest',p:0,scap:0};
+  t-=D.rest; if(t<D.pull){const u=t/D.pull; return {phase:'pull',u,p:ease(u),scap:ease(u/.7)};}
+  t-=D.pull; if(t<D.hold) return {phase:'hold',p:1,scap:1};
+  t-=D.hold; const u=t/D.ret; return {phase:'ret',u,p:1-ease(u),scap:1-ease((u-.3)/.7)};
+}
+const CUES={
+  rest:['Partenza','var(--rest)','Petto sul cuscinetto, braccia tese, peso appena sollevato, spalle basse.','inspira'],
+  pull1:['Tira','var(--pull)','Parti dalle scapole: indietro e in basso.','espira'],
+  pull2:['Tira','var(--pull)','E intanto i gomiti: indietro, stretti ai fianchi, fino alla linea del busto.','espira'],
+  hold:['Pausa','var(--hold)','Stringi le scapole. Non andare oltre: il petto resta sul cuscinetto.',''],
+  ret:['Torna','var(--ret)','Frena il peso: tre secondi, senza farlo battere.','inspira']
+};
+
+let mode='musc', showTags=true, t=0;
+const tmp=V(), tmp2=V();
+
+function pose(t){
+  const st=state(t), p=st.p, sc=st.scap;
+  let prim, scapA;
+  if(st.phase==='rest'){prim=.08; scapA=.08;}
+  else if(st.phase==='pull'){prim=.5+.5*p; scapA=.45+.55*sc;}
+  else if(st.phase==='hold'){prim=1; scapA=1;}
+  else {prim=.4+.35*p; scapA=.35+.45*sc;}
+
+  // macchina
+  const a=SWEEP*p;
+  levers.forEach(g=>g.rotation.x=a);
+  stackLift.position.y=.012+.13*p;   // mai appoggiato: alla partenza il carico è già appena sollevato
+  const hy=HAND0.y*Math.cos(a)-HAND0.z*Math.sin(a), hz=HAND0.y*Math.sin(a)+HAND0.z*Math.cos(a);
+
+  const ACT={trap:scapA,romb:scapA,dors:prim*.6,delt:prim*.8,bic:prim*.7};
+  if(REST) for(const s of [1,-1]){
+    const R=REST[s], J=joints(s,sc,hy,hz), D=DM[s], suf=s>0?'L':'R';
+    D.scap.makeTranslation(J.sh.x-R.sh.x,J.sh.y-R.sh.y,J.sh.z-R.sh.z);
+    delta(D.hum,R.S,R.E.clone().sub(R.S),J.S,J.E.clone().sub(J.S));
+    const f0=R.H.clone().sub(R.E), f1=J.H.clone().sub(J.E);
+    delta(D.fore,R.E,f0,J.E,f1); delta(D.hand,R.W,f0,J.W,f1);
+    for(const [n,k] of [['scapola_','scap'],['omero_','hum'],['radio_','fore'],['manoossa_','hand']])
+      if(parts[n+suf]) parts[n+suf].matrix.copy(D[k]);
+    for(const m of muscles) if(m.s===s && m.mesh.visible){ if(m.key==='bic') spindle(m,J,R,ACT.bic); else skin(m,D[m.A],D[m.B],ACT[m.key]); }
+    for(const m of bones) if(m.s===s && m.mesh.visible) skin(m,D[m.A],D[m.B],0);
+    if(s>0){ // dove mettere i nomi
+      const mk=RIG.marks.L, dx=J.sh.x-R.sh.x;
+      T.trap.set((mk.root[0]+dx)*.6,mk.root[1]+.02,mk.root[2]-.05); T.rhom.set(mk.root[0]*.5,mk.root[1],mk.root[2]-.03);
+      T.lat.set(RIG.SN[0]-.06,RIG.SN[1]-.25,RIG.SN[2]-.13);
+      T.delt.copy(J.S).add(tmp.set(.03,-.03,-.08)); T.bic.copy(J.S).lerp(J.E,.5).add(tmp.set(.03,.05,0));
+    }
+  }
+  // la pelle: pose intermedie preparate in Blender, mescolate secondo l'avanzamento del movimento
+  const pelle=parts.pelle;
+  if(pelle && pelle.morphTargetInfluences){
+    let lo=0, hi=1; for(let i=0;i<20;i++){const mid=(lo+hi)/2; if(ease(mid)<p) lo=mid; else hi=mid;}
+    const u=(lo+hi)/2, K=RIG.keys, inf=pelle.morphTargetInfluences;
+    for(let i=1;i<K.length;i++){
+      const a=K[i-1], b=K[i], c=K[i+1];
+      inf[i-1]= u<=a?0 : u<=b?(u-a)/(b-a) : c===undefined?1 : u<c?(c-u)/(c-b) : 0;
+    }
+  }
+
+  // testi
+  let key=st.phase; if(key==='pull') key=st.u<.35?'pull1':'pull2';
+  const c=CUES[key];
+  $('phase').textContent=c[0]; $('phase').style.background=c[1];
+  $('cueText').textContent=c[2]; $('breath').textContent=c[3]?'Respiro: '+c[3]:'';
+  $('mark').style.left='calc('+(t/TT*100)+'% - 1px)';
+}
+function u2(a){return a;}
+
+function applyMode(){
+  const musc=mode!=='body', deep=mode==='deep';
+  M.skin.opacity=musc?.28:1; M.skin.depthWrite=!musc; M.skin.needsUpdate=true;
+  for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
+  for(const n in parts) if(isBone(n)) parts[n].visible=musc;
+  for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+}
+$('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
+$('tags').onclick=e=>{showTags=!showTags; e.currentTarget.setAttribute('aria-pressed',showTags);};
+
+/* ---------- viste ---------- */
+const VIEWS={tq:[-1.75,1.4,-1.75],side:[-2.9,.9,.32],back:[0,1.1,-2.35],front:[1.5,1.25,2.9]};
+let camGoal=null;
+function setView(k){
+  camGoal=V(...VIEWS[k]);
+  for(const b of $('views').children) b.setAttribute('aria-pressed',b.dataset.v===k);
+}
+$('views').onclick=e=>{if(e.target.dataset.v) setView(e.target.dataset.v);};
+controls.addEventListener('start',()=>{camGoal=null; for(const b of $('views').children) b.setAttribute('aria-pressed',false);});
+camera.position.set(...VIEWS.tq);
+
+function resize(){
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+}
+function placeTags(){
+  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2).clone();
+  for(const g of TAGS){
+    const isM=g.kind==='m';
+    let vis=showTags && (isM || (g.kind==='d'?mode==='deep':mode==='musc'));
+    const p=g.at().clone();
+    // i nomi dei muscoli della schiena si vedono solo guardando da dietro
+    if(vis && !isM && g.el.textContent!=='bicipite' && cd.z<.15) vis=false;
+    if(vis && g.el.textContent==='bicipite' && cd.x<.2 && cd.z>-.2 && cd.z<.6) vis=cd.x>-.9?false:true;
+    p.project(camera);
+    if(!vis||p.z>1){g.el.style.display='none'; continue;}
+    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
+  }
+}
+
+/* ---------- ciclo ---------- */
+let rep=1, playing=true, speed=1, last=null;
+function frame(now){
+  if(last!==null && playing){
+    t+=Math.min(.1,(now-last)/1000)*speed;
+    if(t>=TT){t-=TT; rep=rep%REPS+1;}
+    $('scrub').value=Math.round(t/TT*1000);
+    $('count').textContent='Ripetizione '+rep+' di '+REPS;
+  }
+  last=now;
+  pose(t);
+  if(camGoal){camera.position.lerp(camGoal,.12); if(camera.position.distanceTo(camGoal)<.01) camGoal=null;}
+  resize(); controls.update(); renderer.render(scene,camera); placeTags();
+  requestAnimationFrame(frame);
+}
+function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
+$('play').onclick=()=>setPlaying(!playing);
+$('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
+$('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
+window.__lr={muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
+applyMode(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
