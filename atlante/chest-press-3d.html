@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chest Press in 3D, versione atlante</title>
+<style>
+  :root{
+    --bg:#f1efe9; --card:#fff; --ink:#1c2430; --muted:#5d6878; --line:#dcd8cd;
+    --accent:#0b6e8f; --pull:#c0392b; --hold:#8e1f14; --ret:#2f7fb8; --rest:#9aa4b1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.5rem;margin:0 0 2px}
+  h2{font-size:1.05rem;margin:2px 4px 6px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .stage{position:relative;background:linear-gradient(#f7f5f0,#e6e2d8);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:min(72vh,640px);touch-action:none;cursor:grab}
+  .bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+  .bar.top{top:10px}
+  .bar>*{pointer-events:auto}
+  .grp{display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .grp button{border:0;border-radius:0;background:transparent;padding:7px 12px}
+  .grp button+button{border-left:1px solid var(--line)}
+  button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+  button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+  .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
+  .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
+  .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+  .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
+  .cueText{font-size:1.15rem;font-weight:600;min-height:2.9em;display:flex;align-items:center}
+  .breath{color:var(--muted);font-size:.95rem;text-align:right;min-width:86px}
+  .tempo{position:relative;height:30px;margin-top:10px;display:flex;border-radius:8px;overflow:hidden;font-size:.78rem;color:#fff;font-weight:600}
+  .tempo div{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  .tempo .mark{position:absolute;top:0;bottom:0;width:3px;background:#111}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+  .count{color:var(--muted);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:2px 4px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend span{color:var(--muted)}
+  .setup{margin:0 4px;padding-left:20px}
+  .setup li{margin:3px 0}
+  .note{color:var(--muted);font-size:.85rem;margin:12px 4px 0}
+  @media (max-width:760px){.cue{grid-template-columns:1fr}.breath{text-align:left}.hint{display:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<main>
+  <h1>Chest Press in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
+  <p class="sub">Technogym Selection. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="tq" aria-pressed="true">Tre quarti</button>
+        <button data-v="side">Di lato</button>
+        <button data-v="front">Davanti</button>
+        <button data-v="back">Da dietro</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags" aria-pressed="true">Nomi</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+  </div>
+
+  <div class="card">
+    <div class="cue">
+      <div class="phase" id="phase">Partenza</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" aria-hidden="true">
+      <div style="flex:.6;background:var(--rest)"></div>
+      <div style="flex:2;background:var(--pull)">spingi · 2 s</div>
+      <div style="flex:.6;background:var(--hold)">pausa</div>
+      <div style="flex:3;background:var(--ret)">torna · 3 s</div>
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count">Ripetizione 1 di 10</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Prima di cominciare</h2>
+    <ul class="setup">
+      <li><b>Sedile</b> (pomello giallo sotto il sedile): alzalo o abbassalo finché le maniglie sono a metà petto, all'altezza dei capezzoli.</li>
+      <li><b>Schiena e testa</b> appoggiate allo schienale, <b>piedi</b> ben piantati a terra.</li>
+      <li><b>Peso</b>: il perno giallo nel pacco pesi. Meglio poco, all'inizio: 3 serie da 8-12 ripetizioni.</li>
+      <li><b>Easy Start</b>: se le maniglie sono troppo indietro, spingi giù la leva gialla sul braccio sinistro della macchina e le porta avanti. Così parti senza forzare le spalle.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Gran pettorale <span>· lavoro principale</span></div>
+      <div><i style="background:#d9641a"></i>Deltoide anteriore e tricipite <span>· aiutano</span></div>
+      <div><i style="background:#c9a227"></i>Dentato anteriore e piccolo pettorale <span>· tengono ferme le scapole</span></div>
+      <div><i style="background:#e6c9bf"></i>A riposo</div>
+    </div>
+    <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran pettorale scivola sul torace verso l'omero e, accorciandosi, si ispessisce; tutti si gonfiano quando lavorano. Nella presa prona il radio gira intorno all'ulna. La macchina è ricostruita dalle foto Technogym e da un video della Selection Chest Press: le misure vanno confrontate con quella vera.</p>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const lerp = (a,b,t) => a+(b-a)*t;
+const clamp = u => Math.max(0,Math.min(1,u));
+const ease = u => {u=clamp(u); return u*u*(3-2*u);};
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+
+/* ---------- scena ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,.1,30);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.target.set(.05,.98,.05);
+controls.minDistance=1.2; controls.maxDistance=7; controls.maxPolarAngle=Math.PI*.52;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a0,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-1.8,4.2,2.2); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2.6,bottom:-1,near:.5,far:9});
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.7); fill.position.set(2,1.5,-2.5); scene.add(fill);
+
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.6,64),new THREE.ShadowMaterial({opacity:.18}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.56,96),new THREE.MeshBasicMaterial({color:0xbdb6a6}));
+ring.rotation.x=-Math.PI/2; ring.position.y=.001; scene.add(ring);
+
+/* ---------- materiali ---------- */
+const M={
+  frame:new THREE.MeshStandardMaterial({color:0xd9d6cf,metalness:.35,roughness:.45}),
+  dark:new THREE.MeshStandardMaterial({color:0x3a3f47,metalness:.3,roughness:.6}),
+  pad:new THREE.MeshStandardMaterial({color:0x4a2f28,roughness:.8}),
+  plate:new THREE.MeshStandardMaterial({color:0x2c3138,metalness:.5,roughness:.5}),
+  yellow:new THREE.MeshStandardMaterial({color:0xf2c200,roughness:.5}),
+  cover:new THREE.MeshStandardMaterial({color:0x8f959d,transparent:true,opacity:.22,roughness:.3,depthWrite:false}),
+  skin:new THREE.MeshStandardMaterial({color:0xc9d0d8,roughness:.75,transparent:true}),
+  bone:new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:.8,side:THREE.DoubleSide})
+};
+const UP=V(0,1,0);
+function mesh(geo,mat,parent=scene,shadow=true){const m=new THREE.Mesh(geo,mat); m.castShadow=shadow; parent.add(m); return m;}
+function box(w,h,d,mat,x,y,z,parent){const m=mesh(new THREE.BoxGeometry(w,h,d),mat,parent); m.position.set(x,y,z); return m;}
+function rbox(w,h,d,r,mat,parent){ // cuscino con gli spigoli arrotondati
+  const s=new THREE.Shape(), x=w/2-r, y=h/2-r;
+  s.moveTo(-x,-h/2); s.lineTo(x,-h/2); s.quadraticCurveTo(w/2,-h/2,w/2,-y); s.lineTo(w/2,y); s.quadraticCurveTo(w/2,h/2,x,h/2);
+  s.lineTo(-x,h/2); s.quadraticCurveTo(-w/2,h/2,-w/2,y); s.lineTo(-w/2,-y); s.quadraticCurveTo(-w/2,-h/2,-x,-h/2);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d-.024,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:4});
+  g.translate(0,0,-(d-.024)/2); return mesh(g,mat,parent);
+}
+function rod(a,b,r,mat,parent){ // cilindro fisso tra due punti
+  const d=b.clone().sub(a), m=mesh(new THREE.CylinderGeometry(r,r,d.length(),18),mat,parent);
+  m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.normalize()); return m;
+}
+function tube(pts,r,mat,parent){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,r,14,false),mat,parent);}
+
+/* ---------- mondo: la macchina in coordinate del mondo, il corpo inclinato sullo schienale ---------- */
+// x: verso la sinistra della persona, y: in alto, z: davanti a lei
+const world=new THREE.Group(); scene.add(world);
+const body=new THREE.Group(), bodyIn=new THREE.Group(); world.add(body); body.add(bodyIn);
+const machine=new THREE.Group(); world.add(machine);
+const levers=[]; let stackLift=null;
+
+function buildMachine(R){
+  const piv=V(...R.piv), g0=V(...R.g0), sT=R.seatTop;
+  // basamento: due longheroni e le traverse
+  for(const x of [-.3,.3]) box(.08,.05,1.1,M.frame,x,.025,-.05,machine);
+  box(.68,.05,.08,M.frame,0,.025,.45,machine);
+  box(1.08,.05,.08,M.frame,.24,.025,-.55,machine);
+  // torre del pacco pesi alla sinistra della persona, un po' indietro
+  const TX=.68, TZ=-.36;
+  for(const dx of [-.14,.14]) box(.05,1.92,.05,M.frame,TX+dx,.98,TZ,machine);
+  box(.36,.06,.3,M.dark,TX,1.95,TZ,machine);
+  box(.36,1.82,.28,M.cover,TX,.98,TZ,machine).castShadow=false;
+  rod(V(TX-.07,.06,TZ),V(TX-.07,1.9,TZ),.009,M.frame,machine);
+  rod(V(TX+.07,.06,TZ),V(TX+.07,1.9,TZ),.009,M.frame,machine);
+  const NPL=16, SEL=6; stackLift=new THREE.Group(); machine.add(stackLift);
+  for(let i=0;i<NPL;i++){const top=i>=NPL-SEL; box(.27,.027,.14,M.plate,TX,.1+i*.031,TZ,top?stackLift:machine);}
+  box(.05,.014,.035,M.yellow,TX,.1+(NPL-SEL)*.031,TZ+.085,stackLift);           // perno del carico
+  rod(V(TX,.1+NPL*.031,TZ),V(TX,1.88,TZ),.005,M.dark,stackLift);
+  // portale dietro lo schienale e trave in alto, sopra la testa, che porta i perni delle leve
+  const BZ=-.48;
+  rod(V(-.3,.05,BZ),V(-.3,1.86,BZ),.035,M.frame,machine);
+  tube([V(-.3,1.86,BZ),V(-.3,1.92,BZ+.12),V(-.3,1.86,piv.z)],.035,M.frame,machine);
+  tube([V(TX,1.95,TZ),V(TX-.1,1.92,piv.z-.05),V(piv.x+.02,1.86,piv.z)],.035,M.frame,machine);
+  rod(V(-.32,1.86,piv.z),V(piv.x+.04,1.86,piv.z),.035,M.frame,machine);
+  for(const s of [-1,1]) rod(V(s*piv.x,1.86,piv.z),V(s*piv.x,piv.y,piv.z),.03,M.dark,machine);
+  // sedile orizzontale sul suo montante, con il pomello giallo per l'altezza
+  const seat=rbox(.42,.4,.07,.08,M.pad,machine); seat.rotation.x=-Math.PI/2; seat.position.set(0,sT-.035,.08);
+  rod(V(0,.05,.0),V(0,sT-.07,.04),.035,M.frame,machine);
+  rod(V(0,.05,-.45),V(0,.05,.45),.03,M.frame,machine);
+  box(.06,.03,.05,M.yellow,0,sT-.16,.11,machine);
+  rod(V(0,sT-.16,.05),V(0,sT-.16,.09),.008,M.dark,machine);
+  // poggiapiedi
+  for(const s of [-1,1]) rod(V(s*.07,.09,.5),V(s*.26,.09,.5),.02,M.dark,machine);
+  rod(V(0,.05,.45),V(0,.09,.5),.02,M.frame,machine);
+  // leve: girano intorno all'asse inclinato del perno (le maniglie salgono un poco e si avvicinano)
+  const axis=V(...R.axis);
+  for(const s of [1,-1]){
+    const side=new THREE.Group(); side.scale.x=s; machine.add(side);   // la destra è lo specchio della sinistra
+    const g=new THREE.Group(); g.position.copy(piv); side.add(g);
+    const H=g0.clone().sub(piv), out=.085;                             // maniglia rispetto al perno, alla partenza
+    tube([V(0,0,0),V(.05,-.2,.02),V(.07,-.5,.1),V(H.x+out,H.y+.06,H.z-.02),V(H.x+out,H.y,H.z)],.022,M.frame,g);
+    const hub=mesh(new THREE.CylinderGeometry(.055,.055,.06,24),M.dark,g); hub.quaternion.setFromUnitVectors(UP,axis);
+    const grip=rod(V(H.x-.075,H.y,H.z),V(H.x+out,H.y,H.z),.017,M.dark,g);
+    const cap=mesh(new THREE.CylinderGeometry(.021,.021,.025,16),M.yellow,g); cap.rotation.z=Math.PI/2; cap.position.set(H.x-.085,H.y,H.z);
+    if(s>0) rod(V(.06,-.35,.07),V(.16,-.42,.16),.012,M.yellow,g);       // leva gialla Easy Start, sul braccio sinistro
+    levers.push({g,axis:s>0?axis:axis});
+  }
+}
+
+/* ---------- corpo e muscoli: modellati in Blender (build_chest_press.py), caricati da chest-press.glb ---------- */
+let RIG=null;
+function addBack(R){ // schienale e poggiatesta seguono l'inclinazione del corpo: li metto nel suo gruppo
+  const bp=rbox(.4,.7,.075,.06,M.pad,bodyIn); bp.position.set(0,R.hip[1]+.42,R.backZ-.04);
+  const hr=rbox(.24,.16,.07,.05,M.pad,bodyIn); hr.position.set(0,R.headY,R.headBack-.04);
+  rod(V(0,R.hip[1]+.15,R.backZ-.08),V(0,R.headY,R.backZ-.08),.03,M.frame,bodyIn);
+  rod(V(0,R.hip[1]+.12,R.backZ-.08),V(0,.05,R.backZ-.35),.035,M.frame,bodyIn);
+}
+
+// aspetto dei muscoli: colore pallido a riposo, rosso quando lavorano
+const MDEF={ // osso dell'origine, osso dell'inserzione, colore quando lavora, strato
+  pec:['torso','upper',0xc21f14,'sup'],
+  dela:['clav','upper',0xd9641a,'sup'],
+  delm:['scap','upper',0xd9641a,'sup'],
+  delp:['scap','upper',0xd9641a,'sup'],
+  tri:['upper','fore',0xd9641a,'arm'],
+  bic:['upper','rad',0xd9641a,'arm'],
+  cora:['scap','upper',0xd9641a,'deep'],
+  serr:['torso','scap',0xc9a227,'deep'],
+  pmin:['torso','scap',0xc9a227,'deep']
+};
+const ACTMAX={pec:1,dela:.9,delm:.25,delp:.05,tri:.8,bic:.1,cora:.4,serr:.5,pmin:.3};
+const parts={}, muscles=[];
+const isBone=n=>/^(scapola|ossa|omero|radio|ulna|clav|manoossa)/.test(n);
+fetch('chest-press-rig.json').then(r=>r.json()).then(rig=>{
+  RIG=rig;
+  world.position.y=-rig.floor;                                     // piedi a terra
+  body.position.set(...rig.hp); body.rotation.x=-rig.tilt; bodyIn.position.set(-rig.hp[0],-rig.hp[1],-rig.hp[2]);
+  buildMachine(rig); addBack(rig);
+  new GLTFLoader().load('chest-press.glb',g=>{
+  const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
+  for(const o of list){
+    const name=o.name; parts[name]=o; o.castShadow=true; o.frustumCulled=false;
+    if(name.startsWith('m_')){
+      const [,key,suf]=name.split('_'), d=MDEF[key], geo=o.geometry;
+      // pose cotte in Blender (u25..u100) e gonfiore ("contratto"): differenze dalla partenza, le mescolo qui
+      const dict=o.morphTargetDictionary||{}, MP=geo.morphAttributes.position||[];
+      const take=n=>dict[n]!==undefined&&MP[dict[n]]?Float32Array.from(MP[dict[n]].array):null;
+      const morph=take('contratto');
+      const keys=rig.keys.slice(1).map(k=>take('u'+Math.round(k*100)));
+      geo.morphAttributes={}; o.updateMorphTargets();
+      o.material=new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,emissive:d[2],emissiveIntensity:0});
+      o.castShadow=false;
+      const mm={mesh:o,key,s:suf==='L'?1:-1,A:d[0],B:d[1],layer:d[3],geo,morph,keys:keys.every(Boolean)?keys:null,rest:Float32Array.from(geo.attributes.position.array)};
+      if(key==='bic') prepBelly(mm);
+      muscles.push(mm);
+    } else if(name==='pelle'){
+      o.material=M.skin;       // le pose della pelle sono chiavi di forma, mescolate secondo il movimento
+    } else {
+      o.material=M.bone;
+      o.matrixAutoUpdate=false;
+    }
+  }
+  bodyIn.add(g.scene); applyMode();
+  });
+});
+// bicipite: lo descrivo lungo il suo asse (dalla spalla al radio). Muovendosi si accorcia e, a volume costante,
+// si allarga; lavorando si gonfia ancora un po'
+function prepBelly(m){
+  const r=m.rest, n=r.length/3, P=i=>V(r[3*i],r[3*i+1],r[3*i+2]);
+  const c=V(); for(let i=0;i<n;i++) c.add(P(i)); c.multiplyScalar(1/n);
+  let e1=0,d=0; for(let i=0;i<n;i++){const q=P(i).distanceTo(c); if(q>d){d=q;e1=i;}}
+  let e2=0; d=0; for(let i=0;i<n;i++){const q=P(i).distanceTo(P(e1)); if(q>d){d=q;e2=i;}}
+  const end=k=>{const p=P(k), s=V(); let c=0; for(let i=0;i<n;i++) if(P(i).distanceTo(p)<.02){s.add(P(i));c++;} return s.multiplyScalar(1/c);};
+  let a=end(e1), b=end(e2);
+  const sh=V(m.s*RIG.SN[0],RIG.SN[1],RIG.SN[2]);
+  if(b.distanceTo(sh)<a.distanceTo(sh)) [a,b]=[b,a];          // a: verso la spalla, b: verso il gomito
+  const u=b.clone().sub(a), L=u.length(); u.normalize();
+  const t=new Float32Array(n), rad=new Float32Array(3*n);
+  for(let i=0;i<n;i++){const p=P(i).sub(a), tt=p.dot(u); t[i]=tt/L; const q=p.addScaledVector(u,-tt); rad.set([q.x,q.y,q.z],3*i);}
+  Object.assign(m,{belly:{a,b,L,u,t,rad}});
+}
+const _ba=V(), _bb=V(), _bu=V(), _bq=new THREE.Quaternion(), _br=V();
+function bellyDeform(m,DA,DB,act){
+  const B=m.belly, pos=m.geo.attributes.position.array, n=B.t.length;
+  _ba.copy(B.a).applyMatrix4(DA); _bb.copy(B.b).applyMatrix4(DB);
+  _bu.copy(_bb).sub(_ba); const L=_bu.length(); _bu.normalize();
+  _bq.setFromUnitVectors(B.u,_bu);
+  const k0=Math.sqrt(B.L/L);                                   // volume costante: più corto = più largo
+  for(let i=0;i<n;i++){
+    const t=B.t[i], bul=1+.22*clamp(act)*Math.pow(Math.sin(Math.PI*clamp(t)),1.5);
+    _br.set(B.rad[3*i],B.rad[3*i+1],B.rad[3*i+2]).applyQuaternion(_bq).multiplyScalar(k0*bul);
+    pos[3*i]=_ba.x+_bu.x*t*L+_br.x; pos[3*i+1]=_ba.y+_bu.y*t*L+_br.y; pos[3*i+2]=_ba.z+_bu.z*t*L+_br.z;
+  }
+  m.geo.attributes.position.needsUpdate=true; m.geo.computeVertexNormals();
+  tint(m,act);
+}
+const PALE_M=new THREE.Color(0xd9b1a6);
+function tint(m,act){ m.mesh.material.color.copy(PALE_M).lerp(m.mesh.material.emissive,clamp(act)*.75); m.mesh.material.emissiveIntensity=clamp(act)*.45; }
+// a che punto delle pose preparate in Blender (u = 0, .25, .5, .75, 1) siamo: l'avanzamento p è ease(u)
+function uOf(p){let lo=0, hi=1; for(let i=0;i<20;i++){const mid=(lo+hi)/2; if(ease(mid)<p) lo=mid; else hi=mid;} return (lo+hi)/2;}
+function keyWeights(p){
+  const u=uOf(p), K=RIG.keys, out=[];
+  for(let i=1;i<K.length;i++){
+    const a=K[i-1], b=K[i], c=K[i+1];
+    out.push(u<=a?0 : u<=b?(u-a)/(b-a) : c===undefined?1 : u<c?(c-u)/(c-b) : 0);
+  }
+  return out;
+}
+// pose dei muscoli calcolate in Blender: qui si mescolano e si aggiunge il gonfiore di quando lavorano
+function blendKeys(m,kw,act){
+  const pos=m.geo.attributes.position.array, mo=m.morph, K=m.keys, n=pos.length;
+  pos.set(m.rest);
+  for(let k=0;k<K.length;k++){const w=kw[k], d=K[k]; if(w>0) for(let i=0;i<n;i++) pos[i]+=w*d[i];}
+  if(mo && act>0) for(let i=0;i<n;i++) pos[i]+=act*mo[i];
+  m.geo.attributes.position.needsUpdate=true; m.geo.computeVertexNormals();
+  tint(m,act);
+}
+// ossa del braccio: per ogni posa Blender ha scritto la matrice dalla partenza; qui le interpolo
+const IDENT=new THREE.Matrix4(), _q0=new THREE.Quaternion(), _q1=new THREE.Quaternion(), _t0=V(), _t1=V(), _one=V(1,1,1);
+const DM={1:{torso:IDENT,clav:IDENT,scap:IDENT,upper:new THREE.Matrix4(),fore:new THREE.Matrix4(),rad:new THREE.Matrix4(),hand:new THREE.Matrix4()},
+          [-1]:{torso:IDENT,clav:IDENT,scap:IDENT,upper:new THREE.Matrix4(),fore:new THREE.Matrix4(),rad:new THREE.Matrix4(),hand:new THREE.Matrix4()}};
+function boneMatrix(out,rows,u){
+  const f=u*(rows.length-1), i=Math.min(rows.length-2,Math.floor(f)), t=f-i, a=rows[i], b=rows[i+1];
+  _q0.set(a[0],a[1],a[2],a[3]); _q1.set(b[0],b[1],b[2],b[3]); _q0.slerp(_q1,t);
+  _t0.set(a[4],a[5],a[6]).lerp(_t1.set(b[4],b[5],b[6]),t);
+  return out.compose(_t0,_q0,_one);
+}
+
+/* ---------- etichette ---------- */
+const T={pec:V(),dela:V(),tri:V(),serr:V(),pmin:V(),cora:V()};
+const TAGS=[
+  ['gran pettorale','pec','sup'],['deltoide anteriore','dela','sup'],['tricipite','tri','arm'],
+  ['dentato anteriore','serr','deep'],['piccolo pettorale','pmin','deep'],['coracobrachiale','cora','deep']
+].map(([txt,key,layer])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,key,layer};});
+function centroid(m,out){ // centro del muscolo (sinistro), nel mondo
+  const p=m.geo.attributes.position.array, n=p.length/3; let x=0,y=0,z=0;
+  for(let i=0;i<p.length;i+=3){x+=p[i];y+=p[i+1];z+=p[i+2];}
+  return out.set(x/n,y/n,z/n).applyMatrix4(m.mesh.matrixWorld);
+}
+
+/* ---------- tempo ---------- */
+const D={rest:.6,push:2,hold:.6,ret:3}, TT=D.rest+D.push+D.hold+D.ret, REPS=10;
+function state(t){
+  if(t<D.rest) return {phase:'rest',p:0};
+  t-=D.rest; if(t<D.push){const u=t/D.push; return {phase:'push',u,p:ease(u)};}
+  t-=D.push; if(t<D.hold) return {phase:'hold',p:1};
+  t-=D.hold; const u=t/D.ret; return {phase:'ret',u,p:1-ease(u)};
+}
+const CUES={
+  rest:['Partenza','var(--rest)','Schiena e testa sullo schienale, piedi a terra. Le mani sulle maniglie, a metà petto.','inspira'],
+  push1:['Spingi','var(--pull)','Spingi in avanti con il palmo: gomiti un po’ sotto le spalle, a 45 gradi dal busto.','espira'],
+  push2:['Spingi','var(--pull)','Fino a braccia quasi tese, senza bloccare i gomiti. Le scapole restano sullo schienale.','espira'],
+  hold:['Pausa','var(--hold)','Un attimo fermo, polsi dritti in linea con l’avambraccio.',''],
+  ret:['Torna','var(--ret)','Torna piano, tre secondi, finché le mani sono di nuovo a metà petto. Il peso non deve battere.','inspira']
+};
+
+let mode='musc', showTags=true, t=0;
+const tmp=V(), tmp2=V(), _qa=new THREE.Quaternion();
+
+function pose(t){
+  const st=state(t), p=st.p;
+  let prim;
+  if(st.phase==='rest') prim=.08;
+  else if(st.phase==='push') prim=.5+.5*p;
+  else if(st.phase==='hold') prim=1;
+  else prim=.4+.35*p;
+
+  // macchina: le leve girano intorno al perno, il pacco pesi sale
+  if(RIG){
+    for(const L of levers) L.g.quaternion.setFromAxisAngle(L.axis,RIG.sweep*p);
+    if(stackLift) stackLift.position.y=.012+.16*p;   // mai appoggiato: alla partenza il carico è già appena sollevato
+  }
+  const kw=RIG?keyWeights(p):null, u=RIG?uOf(p):0;
+  if(RIG) for(const s of [1,-1]){
+    const Dm=DM[s], suf=s>0?'L':'R';
+    for(const g of ['upper','fore','rad','hand']) boneMatrix(Dm[g],RIG.bones[g+suf],u);
+    for(const [n,k] of [['omero_','upper'],['ulna_','fore'],['radio_','rad'],['manoossa_','hand']])
+      if(parts[n+suf]) parts[n+suf].matrix.copy(Dm[k]);
+    for(const m of muscles) if(m.s===s && m.mesh.visible){
+      const act=prim*ACTMAX[m.key];
+      if(m.belly) bellyDeform(m,Dm[m.A],Dm[m.B],act); else if(m.keys) blendKeys(m,kw,act);
+    }
+  }
+  // la pelle: pose intermedie preparate in Blender, mescolate secondo l'avanzamento del movimento
+  const pelle=parts.pelle;
+  if(pelle && pelle.morphTargetInfluences && kw) kw.forEach((w,i)=>pelle.morphTargetInfluences[i]=w);
+
+  // testi
+  let key=st.phase; if(key==='push') key=st.u<.45?'push1':'push2';
+  const c=CUES[key];
+  $('phase').textContent=c[0]; $('phase').style.background=c[1];
+  $('cueText').textContent=c[2]; $('breath').textContent=c[3]?'Respiro: '+c[3]:'';
+  $('mark').style.left='calc('+(t/TT*100)+'% - 1px)';
+}
+
+function applyMode(){
+  const musc=mode!=='body', deep=mode==='deep';
+  M.skin.opacity=musc?.28:1; M.skin.depthWrite=!musc; M.skin.needsUpdate=true;
+  for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
+  for(const n in parts) if(isBone(n)) parts[n].visible=musc;
+  for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+}
+$('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
+$('tags').onclick=e=>{showTags=!showTags; e.currentTarget.setAttribute('aria-pressed',showTags);};
+
+/* ---------- viste ---------- */
+// davanti a destra della persona (la torre dei pesi è alla sua sinistra, dietro)
+const VIEWS={tq:[-1.35,1.65,3.2],side:[-3.6,1.2,.3],front:[0,1.45,3.7],back:[.5,1.6,-3.4]};
+let camGoal=null;
+function setView(k){
+  camGoal=V(...VIEWS[k]);
+  for(const b of $('views').children) b.setAttribute('aria-pressed',b.dataset.v===k);
+}
+$('views').onclick=e=>{if(e.target.dataset.v) setView(e.target.dataset.v);};
+controls.addEventListener('start',()=>{camGoal=null; for(const b of $('views').children) b.setAttribute('aria-pressed',false);});
+camera.position.set(...VIEWS.tq);
+
+function resize(){
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+}
+function placeTags(){
+  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2).clone();
+  for(const g of TAGS){
+    let vis=showTags && mode!=='body' && (g.layer==='arm' || (mode==='deep'?g.layer==='deep':g.layer==='sup'));
+    const m=muscles.find(m=>m.key===g.key && m.s===1);
+    if(!m){vis=false;}
+    // il petto si vede da davanti; il tricipite da dietro o di lato
+    if(vis && g.key!=='tri' && cd.z>.25) vis=false;
+    if(vis && g.key==='tri' && cd.z<-.6) vis=false;
+    if(!vis){g.el.style.display='none'; continue;}
+    const p=centroid(m,T[g.key]).clone();
+    if(g.key==='pec'){p.x-=.02; p.y-=.03;}
+    if(g.key==='dela'){p.x+=.03; p.y+=.04;}
+    if(g.key==='serr'){p.x+=.05; p.y-=.09;}
+    if(g.key==='cora'){p.x+=.02; p.y+=.06;}
+    if(g.key==='pmin'){p.x-=.05; p.y+=.01;}
+    p.project(camera);
+    if(p.z>1){g.el.style.display='none'; continue;}
+    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
+  }
+}
+
+/* ---------- ciclo ---------- */
+let rep=1, playing=true, speed=1, last=null;
+function frame(now){
+  if(last!==null && playing){
+    t+=Math.min(.1,(now-last)/1000)*speed;
+    if(t>=TT){t-=TT; rep=rep%REPS+1;}
+    $('scrub').value=Math.round(t/TT*1000);
+    $('count').textContent='Ripetizione '+rep+' di '+REPS;
+  }
+  last=now;
+  pose(t);
+  if(camGoal){camera.position.lerp(camGoal,.12); if(camera.position.distanceTo(camGoal)<.01) camGoal=null;}
+  resize(); controls.update(); renderer.render(scene,camera); placeTags();
+  requestAnimationFrame(frame);
+}
+function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
+$('play').onclick=()=>setPlaying(!playing);
+$('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
+$('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
+window.__cp={muscles,parts,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();},grip:(s,p)=>null};
+applyMode(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
