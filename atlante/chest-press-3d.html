@@ -24,6 +24,7 @@
   .grp button{border:0;border-radius:0;background:transparent;padding:7px 12px}
   .grp button+button{border-left:1px solid var(--line)}
   button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
   button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
   .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
   .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
@@ -72,7 +73,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags" aria-pressed="true">Nomi</button>
+      <button id="tags">Nascondi i nomi</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -429,9 +430,11 @@ function applyMode(){
   for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+  $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }
 $('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
-$('tags').onclick=e=>{showTags=!showTags; e.currentTarget.setAttribute('aria-pressed',showTags);};
+function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
+$('tags').onclick=()=>setTags(!showTags);
 
 /* ---------- viste ---------- */
 // davanti a destra della persona (la torre dei pesi è alla sua sinistra, dietro)

@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertical Traction in 3D, versione atlante</title>
+<style>
+  :root{
+    --bg:#f1efe9; --card:#fff; --ink:#1c2430; --muted:#5d6878; --line:#dcd8cd;
+    --accent:#0b6e8f; --pull:#c0392b; --hold:#8e1f14; --ret:#2f7fb8; --rest:#9aa4b1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:1.5rem;margin:0 0 2px}
+  h2{font-size:1.05rem;margin:2px 4px 6px}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .stage{position:relative;background:linear-gradient(#f7f5f0,#e6e2d8);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:min(72vh,640px);touch-action:none;cursor:grab}
+  .bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+  .bar.top{top:10px}
+  .bar>*{pointer-events:auto}
+  .grp{display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .grp button{border:0;border-radius:0;background:transparent;padding:7px 12px}
+  .grp button+button{border-left:1px solid var(--line)}
+  button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+  button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+  .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
+  .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
+  .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+  .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
+  .cueText{font-size:1.15rem;font-weight:600;min-height:2.9em;display:flex;align-items:center}
+  .breath{color:var(--muted);font-size:.95rem;text-align:right;min-width:86px}
+  .tempo{position:relative;height:30px;margin-top:10px;display:flex;border-radius:8px;overflow:hidden;font-size:.78rem;color:#fff;font-weight:600}
+  .tempo div{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  .tempo .mark{position:absolute;top:0;bottom:0;width:3px;background:#111}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+  .count{color:var(--muted);font-variant-numeric:tabular-nums}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:2px 4px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend span{color:var(--muted)}
+  .setup{margin:0 4px;padding-left:20px}
+  .setup li{margin:3px 0}
+  .note{color:var(--muted);font-size:.85rem;margin:12px 4px 0}
+  @media (max-width:760px){.cue{grid-template-columns:1fr}.breath{text-align:left}.hint{display:none}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<main>
+  <h1>Vertical Traction in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
+  <p class="sub">Technogym Selection: la tirata dall’alto, per la schiena. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="tq" aria-pressed="true">Tre quarti</button>
+        <button data-v="side">Di lato</button>
+        <button data-v="front">Davanti</button>
+        <button data-v="back">Da dietro</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags">Nascondi i nomi</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+  </div>
+
+  <div class="card">
+    <div class="cue">
+      <div class="phase" id="phase">Partenza</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" aria-hidden="true">
+      <div style="flex:.6;background:var(--rest)"></div>
+      <div style="flex:2;background:var(--pull)">tira · 2 s</div>
+      <div style="flex:.6;background:var(--hold)">pausa</div>
+      <div style="flex:3;background:var(--ret)">torna · 3 s</div>
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count">Ripetizione 1 di 10</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Prima di cominciare</h2>
+    <ul class="setup">
+      <li><b>Sedile</b> (leva gialla sotto il bordo davanti): regolalo finché, a braccia distese in alto, i pesi sono già un poco sollevati.</li>
+      <li><b>Easy Start</b>: spingi la barra in basso a destra col piede destro, le maniglie scendono e le afferri. Poi lascia la barra e metti i piedi a terra. Usala anche per finire la serie.</li>
+      <li><b>Presa</b>: palmi in avanti. Stretta o larga la schiena lavora quasi uguale: scegli la più comoda per le spalle.</li>
+      <li><b>Peso</b>: il perno giallo nel pacco pesi. Meglio poco, all’inizio: 3 serie da 8-12 ripetizioni. Se il carico è vicino al tuo peso, allaccia la cintura.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Errori da evitare</h2>
+    <ul class="setup">
+      <li><b>Spalle alle orecchie</b> mentre tiri: prima abbassa le spalle, poi piega i gomiti.</li>
+      <li><b>Tirare con le braccia</b>: pensa ai gomiti che scendono, le mani fanno solo da ganci.</li>
+      <li><b>Slancio</b>, con la schiena che si stacca dallo schienale: togli peso.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Gran dorsale <span>· lavoro principale</span></div>
+      <div><i style="background:#d9641a"></i>Grande rotondo, bicipite, brachiale, deltoide posteriore <span>· aiutano</span></div>
+      <div><i style="background:#c9a227"></i>Trapezio e romboidi <span>· abbassano e stringono le scapole</span></div>
+      <div><i style="background:#e6c9bf"></i>A riposo</div>
+    </div>
+    <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran dorsale scivola sul torace verso l’omero e, accorciandosi, si ispessisce. Alzando le braccia anche la scapola sale e ruota, come misurato negli studi sulla spalla. La macchina è ricostruita dal disegno quotato del manuale Technogym e da tre filmati: le misure vanno confrontate con quella vera.</p>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const lerp = (a,b,t) => a+(b-a)*t;
+const clamp = u => Math.max(0,Math.min(1,u));
+const ease = u => {u=clamp(u); return u*u*(3-2*u);};
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+
+/* ---------- scena ---------- */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,.1,30);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.target.set(-.12,.93,0);
+controls.minDistance=1.2; controls.maxDistance=7; controls.maxPolarAngle=Math.PI*.52;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a0,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-1.8,4.2,2.2); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2.6,bottom:-1,near:.5,far:9});
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.7); fill.position.set(2,1.5,-2.5); scene.add(fill);
+
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.6,64),new THREE.ShadowMaterial({opacity:.18}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.55,1.56,96),new THREE.MeshBasicMaterial({color:0xbdb6a6}));
+ring.rotation.x=-Math.PI/2; ring.position.y=.001; scene.add(ring);
+
+/* ---------- materiali ---------- */
+const M={
+  frame:new THREE.MeshStandardMaterial({color:0xd9d6cf,metalness:.35,roughness:.45}),
+  dark:new THREE.MeshStandardMaterial({color:0x3a3f47,metalness:.3,roughness:.6}),
+  pad:new THREE.MeshStandardMaterial({color:0x4a2f28,roughness:.8}),
+  plate:new THREE.MeshStandardMaterial({color:0x2c3138,metalness:.5,roughness:.5}),
+  yellow:new THREE.MeshStandardMaterial({color:0xf2c200,roughness:.5}),
+  cover:new THREE.MeshStandardMaterial({color:0x8f959d,transparent:true,opacity:.22,roughness:.3,depthWrite:false}),
+  skin:new THREE.MeshStandardMaterial({color:0xc9d0d8,roughness:.75,transparent:true}),
+  bone:new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:.8,side:THREE.DoubleSide})
+};
+const UP=V(0,1,0);
+function mesh(geo,mat,parent=scene,shadow=true){const m=new THREE.Mesh(geo,mat); m.castShadow=shadow; parent.add(m); return m;}
+function box(w,h,d,mat,x,y,z,parent){const m=mesh(new THREE.BoxGeometry(w,h,d),mat,parent); m.position.set(x,y,z); return m;}
+function rbox(w,h,d,r,mat,parent){ // cuscino con gli spigoli arrotondati
+  const s=new THREE.Shape(), x=w/2-r, y=h/2-r;
+  s.moveTo(-x,-h/2); s.lineTo(x,-h/2); s.quadraticCurveTo(w/2,-h/2,w/2,-y); s.lineTo(w/2,y); s.quadraticCurveTo(w/2,h/2,x,h/2);
+  s.lineTo(-x,h/2); s.quadraticCurveTo(-w/2,h/2,-w/2,y); s.lineTo(-w/2,-y); s.quadraticCurveTo(-w/2,-h/2,-x,-h/2);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d-.024,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:4});
+  g.translate(0,0,-(d-.024)/2); return mesh(g,mat,parent);
+}
+function rod(a,b,r,mat,parent){ // cilindro fisso tra due punti
+  const d=b.clone().sub(a), m=mesh(new THREE.CylinderGeometry(r,r,d.length(),18),mat,parent);
+  m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.normalize()); return m;
+}
+function tube(pts,r,mat,parent){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,r,14,false),mat,parent);}
+
+/* ---------- mondo: la macchina in coordinate del mondo, il corpo inclinato sullo schienale ---------- */
+// x: verso la sinistra della persona, y: in alto, z: davanti a lei
+const world=new THREE.Group(); scene.add(world);
+const body=new THREE.Group(), bodyIn=new THREE.Group(); world.add(body); body.add(bodyIn);
+const machine=new THREE.Group(); world.add(machine);
+const levers=[]; let stackLift=null;
+
+function rshape(pts,r){ // contorno con gli angoli arrotondati
+  const s=new THREE.Shape(), n=pts.length;
+  for(let i=0;i<n;i++){
+    const a=pts[(i+n-1)%n], b=pts[i], c=pts[(i+1)%n], A=new THREE.Vector2(a[0]-b[0],a[1]-b[1]).setLength(r), C=new THREE.Vector2(c[0]-b[0],c[1]-b[1]).setLength(r);
+    if(i===0) s.moveTo(b[0]+A.x,b[1]+A.y); else s.lineTo(b[0]+A.x,b[1]+A.y);
+    s.quadraticCurveTo(b[0],b[1],b[0]+C.x,b[1]+C.y);
+  }
+  s.closePath(); return s;
+}
+function pad(pts,r,thick,mat,parent){
+  const g=new THREE.ExtrudeGeometry(rshape(pts,r),{depth:thick-.024,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:4});
+  g.translate(0,0,-(thick-.024)/2); return mesh(g,mat,parent);
+}
+// i pezzi che stanno fra la schiena e chi guarda da dietro: nelle viste coi muscoli diventano trasparenti
+const ghosts=[]; let ghostNow=1;
+function ghost(m){ m.material=m.material.clone(); ghosts.push(m); return m; }
+function fadeGhosts(){
+  const goal=mode!=='body' && camera.position.z<-.6 ? .1 : 1;
+  if(ghostNow===goal) return;
+  ghostNow=Math.abs(goal-ghostNow)<.01?goal:lerp(ghostNow,goal,.15);
+  for(const m of ghosts){ const g=m.material, t=ghostNow<1; if(g.transparent!==t){g.transparent=t; g.needsUpdate=true;} g.opacity=ghostNow; g.depthWrite=!t; m.castShadow=!t; }
+}
+const TOW={x:-.76,z:-.3,h:1.5};
+function buildMachine(R){
+  const F=R.floor, Y=h=>F+h, sT=R.seatTop, py=R.piv[1], px=R.piv[0];   // px: il perno della leva sinistra sta a destra (leve incrociate)
+  // basamento: trave centrale, traversa dietro fino alla torre, piedini
+  box(.09,.06,1.12,M.frame,0,Y(.03),-.1,machine);
+  box(1.3,.06,.09,M.frame,-.33,Y(.03),-.6,machine);
+  box(.26,.05,.08,M.frame,0,Y(.025),.42,machine);
+  box(.09,.06,.82,M.frame,TOW.x,Y(.03),TOW.z+.05,machine);
+  // torre del pacco pesi alla destra della persona
+  for(const dz of [-.15,.15]) box(.36,.05,.05,M.frame,TOW.x,Y(TOW.h),TOW.z+dz,machine);
+  for(const dx of [-.16,.16]) box(.04,TOW.h-.05,.05,M.frame,TOW.x+dx,Y(TOW.h/2+.02),TOW.z,machine);
+  box(.38,.05,.36,M.dark,TOW.x,Y(TOW.h+.02),TOW.z,machine);
+  box(.34,TOW.h-.1,.3,M.cover,TOW.x,Y(TOW.h/2),TOW.z,machine).castShadow=false;
+  for(const dx of [-.07,.07]) rod(V(TOW.x+dx,Y(.06),TOW.z),V(TOW.x+dx,Y(TOW.h-.02),TOW.z),.009,M.frame,machine);
+  const NPL=18, SEL=6; stackLift=new THREE.Group(); machine.add(stackLift);
+  for(let i=0;i<NPL;i++){const top=i>=NPL-SEL; box(.26,.027,.14,M.plate,TOW.x,Y(.1+i*.031),TOW.z,top?stackLift:machine);}
+  box(.05,.014,.035,M.yellow,TOW.x,Y(.1+(NPL-SEL)*.031),TOW.z+.085,stackLift);           // perno del carico
+  rod(V(TOW.x,Y(.1+NPL*.031),TOW.z),V(TOW.x,Y(1.18),TOW.z),.005,M.dark,stackLift);
+  rod(V(TOW.x,Y(1.15),TOW.z),V(TOW.x,Y(TOW.h),TOW.z),.005,M.dark,machine);
+  // colonna dietro lo schienale: porta i perni delle leve
+  const CZ=-.62;
+  ghost(rod(V(0,Y(.05),-.6),V(0,Y(1.42),CZ),.042,M.frame,machine));
+  ghost(rod(V(px-.02,py,CZ),V(-px+.02,py,CZ),.034,M.frame,machine));
+  ghost(tube([V(0,Y(1.4),CZ),V(-.12,Y(1.52),CZ+.02),V(-.4,Y(1.54),-.45),V(TOW.x,Y(TOW.h+.02),TOW.z)],.03,M.frame,machine));
+  // sedile stretto davanti, sul montante inclinato con la leva gialla e la scala numerata
+  const seat=pad([[-.1,-.17],[.1,-.17],[.17,.17],[-.17,.17]],.06,.07,M.pad,machine);
+  seat.rotation.x=-Math.PI/2-.06; seat.position.set(0,sT-.034,.0);
+  rod(V(0,Y(.05),-.2),V(0,sT-.07,-.02),.036,M.frame,machine);
+  rod(V(0,Y(.05),-.2),V(0,Y(.22),-.13),.046,M.dark,machine);
+  rod(V(0,sT-.09,.02),V(0,sT-.1,.15),.009,M.dark,machine);
+  rod(V(-.035,sT-.1,.15),V(.035,sT-.1,.15),.012,M.yellow,machine);
+  // barra Easy Start: si spinge col piede destro, porta le maniglie piu' vicine
+  rod(V(-.5,Y(.06),-.55),V(-.5,Y(.13),.3),.02,M.dark,machine);
+  rod(V(-.52,Y(.15),.3),V(-.36,Y(.15),.3),.022,M.yellow,machine);
+  rod(V(-.5,Y(.13),.3),V(-.5,Y(.15),.3),.02,M.dark,machine);
+  // leve incrociate: ogni mano tira quella incernierata dal lato opposto; girano di piatto, come lancette
+  for(const s of [1,-1]){
+    const side=new THREE.Group(); side.scale.x=s; machine.add(side);    // la destra è lo specchio della sinistra
+    const zh=s>0?-.43:-.5, g=new THREE.Group(); g.position.set(px,py,0); side.add(g);
+    ghost(rod(V(0,0,CZ),V(0,0,zh+.03),.022,M.dark,g));
+    const cam=mesh(new THREE.CylinderGeometry(.12,.12,.03,40),M.plate,g); cam.rotation.x=Math.PI/2; cam.position.set(-.03,0,zh-.035); ghost(cam);
+    const cw=mesh(new THREE.CylinderGeometry(.075,.075,.05,32),M.dark,g); cw.rotation.x=Math.PI/2; cw.position.set(-.2,0,zh); ghost(cw);
+    ghost(rod(V(-.2,0,zh),V(.05,0,zh),.024,M.frame,g));
+    const Q=V(R.r-.03,.1,-.02);                                         // fine della leva: sopra la mano
+    ghost(tube([V(0,0,zh),V(.26,.01,zh),V(.46,.05,zh+.02),V(.6,.1,zh+.14),V(R.r-.03,.115,-.16),Q],.021,M.frame,g));
+    mesh(new THREE.SphereGeometry(.027,20,14),M.dark,g).position.copy(Q);
+    // staffa girevole con l'impugnatura
+    const h=new THREE.Group(); side.add(h);
+    rod(V(-.056,0,0),V(.082,0,0),.0145,M.dark,h);
+    for(const x of [-.06,.086]){ rod(V(x,-.012,0),V(x,.072,0),.01,M.frame,h); }
+    rod(V(-.06,.072,0),V(.086,.072,0),.01,M.frame,h);
+    const cap=mesh(new THREE.CylinderGeometry(.018,.018,.012,16),M.yellow,h); cap.rotation.z=Math.PI/2; cap.position.set(.097,0,0);
+    const link=mesh(new THREE.CylinderGeometry(.013,.013,1,14),M.frame,side);
+    levers.push({g,h,link,Q,cables:null});
+  }
+  // cavi dalle camme alla torre
+  for(const s of [1,-1]){ const z=s>0?-.465:-.535; ghost(rod(V(s*px,py+.118,z),V(-.5,Y(1.44),z),.004,M.dark,machine)); ghost(rod(V(-.5,Y(1.44),z),V(TOW.x+.1,Y(1.47),TOW.z-.06),.004,M.dark,machine)); }
+}
+const _z=V(0,0,1), _e=V(), _f=V(), _d=V();
+function moveMachine(R,w,p){
+  const a=lerp(R.th0,R.th1,p); let b=0; for(let i=0;i<w.length;i++) b+=w[i]*R.bar[i];
+  b*=Math.PI/180;
+  for(const L of levers){
+    L.g.rotation.z=a;
+    L.h.position.set(R.piv[0]+R.r*Math.cos(a),R.piv[1]+R.r*Math.sin(a),R.gz); L.h.rotation.z=b;
+    _e.copy(L.Q).applyAxisAngle(_z,a).add(L.g.position);                // raccordo fra leva e staffa
+    _f.set(.013,.072,0).applyAxisAngle(_z,b).add(L.h.position);
+    _d.copy(_f).sub(_e); const len=_d.length();
+    L.link.position.copy(_e).addScaledVector(_d,.5); L.link.scale.y=len; L.link.quaternion.setFromUnitVectors(UP,_d.multiplyScalar(1/len));
+  }
+  if(stackLift) stackLift.position.y=.012+.2*p;                          // mai appoggiato: alla partenza il carico è già appena sollevato
+}
+
+/* ---------- corpo e muscoli: modellati in Blender (build_vertical_traction.py), caricati da vertical-traction.glb ---------- */
+let RIG=null;
+function addBack(R){ // schienale in tre cuscini: segue l'inclinazione del corpo, lo metto nel suo gruppo
+  const B=R.back, zb=y=>{ for(let i=1;i<B.length;i++) if(y<=B[i][0]) return lerp(B[i-1][1],B[i][1],(y-B[i-1][0])/(B[i][0]-B[i-1][0])); return B[B.length-1][1]; };
+  const z0=Math.min(...B.map(b=>b[1]))-.001, W=(w,h)=>[[-w/2+.02,-h/2],[w/2-.02,-h/2],[w/2,h/2],[-w/2,h/2]];
+  const p1=pad(W(.3,.27),.05,.07,M.pad,bodyIn); p1.position.set(0,.69,z0-.035);
+  const p2=pad(W(.3,.2),.05,.07,M.pad,bodyIn); p2.position.set(0,.95,z0-.035);
+  const p3=pad(W(.22,.15),.045,.06,M.pad,bodyIn); p3.position.set(0,R.headY,R.headBack-.031); [p1,p2,p3].forEach(ghost);
+  ghost(rod(V(0,.58,z0-.09),V(0,R.headY,z0-.09),.026,M.frame,bodyIn));
+  ghost(rod(V(0,R.headY,z0-.09),V(0,R.headY,R.headBack-.06),.018,M.frame,bodyIn));
+  for(const y of [.64,.98]) ghost(rod(V(0,y,z0-.09),V(0,y-.05,z0-(y<.8?.45:.4)),.022,M.frame,bodyIn));
+}
+
+// aspetto dei muscoli: colore pallido a riposo, rosso quando lavorano
+const MDEF={ // colore quando lavora, strato (sup = superficiali, deep = profondi, arm = sempre visibili)
+  dors:[0xc21f14,'sup'], trap:[0xc9a227,'sup'], pec:[0xd9641a,'sup'],
+  dela:[0xd9641a,'sup'], delm:[0xd9641a,'sup'], delp:[0xd9641a,'sup'],
+  romb:[0xc9a227,'deep'], tmag:[0xd9641a,'arm'], infr:[0xd9641a,'arm'],
+  bic:[0xd9641a,'arm'], brac:[0xd9641a,'arm'], tri:[0xd9641a,'arm']
+};
+const ACTMAX={dors:1,trap:.6,romb:.6,pec:.1,dela:0,delm:.05,delp:.6,tmag:.8,infr:.15,bic:.7,brac:.7,tri:0};
+const parts={}, muscles=[]; let skinM=null;
+const isBone=n=>/^(scapola|ossa|omero|radio|ulna|clav|manoossa)/.test(n);
+fetch('vertical-traction-rig.json').then(r=>r.json()).then(rig=>{
+  RIG=rig;
+  world.position.y=-rig.floor;                                     // piedi a terra
+  body.position.set(...rig.hp); body.rotation.x=-rig.tilt; bodyIn.position.set(-rig.hp[0],-rig.hp[1],-rig.hp[2]);
+  buildMachine(rig); addBack(rig);
+  new GLTFLoader().load('vertical-traction.glb',g=>{
+  const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
+  for(const o of list){
+    const name=o.name; parts[name]=o; o.castShadow=true; o.frustumCulled=false;
+    if(name.startsWith('m_')||name==='pelle'){
+      const skin=name==='pelle', key=skin?'pelle':name.split('_')[1], geo=o.geometry;
+      // pose preparate in Blender (u17..u100) e gonfiore ("contratto"): differenze dalla partenza, le mescolo qui
+      const dict=o.morphTargetDictionary||{}, MP=geo.morphAttributes.position||[];
+      const take=n=>dict[n]!==undefined&&MP[dict[n]]?Float32Array.from(MP[dict[n]].array):null;
+      const morph=skin?null:take('contratto'), keys=rig.keys.slice(1).map(k=>take('u'+Math.round(k*100)));
+      geo.morphAttributes={}; o.updateMorphTargets(); if(geo.attributes.normal===undefined) geo.computeVertexNormals();
+      const mm={mesh:o,key,geo,morph,keys,rest:Float32Array.from(geo.attributes.position.array),last:-1};
+      if(skin){ o.material=M.skin; skinM=mm; continue; }
+      const d=MDEF[key];
+      o.material=new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,emissive:d[0],emissiveIntensity:0});
+      o.castShadow=false;
+      const twin=new THREE.Mesh(geo,o.material); twin.scale.x=-1; twin.frustumCulled=false; o.parent.add(twin);   // il destro è lo specchio
+      Object.assign(mm,{twin,layer:d[1]}); muscles.push(mm);
+    } else {
+      if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals();   // nel file non ci sono, per tenerlo leggero
+      o.material=M.bone;
+      o.matrixAutoUpdate=false;
+    }
+  }
+  bodyIn.add(g.scene); applyMode();
+  });
+});
+const PALE_M=new THREE.Color(0xd9b1a6);
+function tint(m,act){ m.mesh.material.color.copy(PALE_M).lerp(m.mesh.material.emissive,clamp(act)*.75); m.mesh.material.emissiveIntensity=clamp(act)*.45; }
+// quanto pesa ogni posa preparata in Blender all'istante u: una curva morbida che passa per tutte
+// (in linea retta, fra una posa e l'altra il braccio si accorcerebbe di 2 centimetri)
+function keyWeights(u){
+  const n=RIG.keys.length-1, i=Math.min(n-1,Math.floor(u*n)), t=u*n-i, w=new Array(n+1).fill(0);
+  w[i]+=2*t*t*t-3*t*t+1; w[i+1]+=-2*t*t*t+3*t*t;
+  for(const [k,h] of [[i,t*t*t-2*t*t+t],[i+1,t*t*t-t*t]]){
+    const T=k===0?[[0,-1.5],[1,2],[2,-.5]]:k===n?[[n,1.5],[n-1,-2],[n-2,.5]]:[[k-1,-.5],[k+1,.5]];
+    for(const [j,c] of T) w[j]+=h*c;
+  }
+  return w;
+}
+// come computeVertexNormals di three.js, ma direttamente sui numeri: molto più svelto
+function fastNormals(geo){
+  const p=geo.attributes.position.array, N=geo.attributes.normal.array, I=geo.index.array; N.fill(0);
+  for(let k=0;k<I.length;k+=3){
+    const a=3*I[k], b=3*I[k+1], c=3*I[k+2];
+    const ux=p[b]-p[a], uy=p[b+1]-p[a+1], uz=p[b+2]-p[a+2], vx=p[c]-p[a], vy=p[c+1]-p[a+1], vz=p[c+2]-p[a+2];
+    const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx;
+    N[a]+=x; N[a+1]+=y; N[a+2]+=z; N[b]+=x; N[b+1]+=y; N[b+2]+=z; N[c]+=x; N[c+1]+=y; N[c+2]+=z;
+  }
+  for(let i=0;i<N.length;i+=3){ const l=Math.sqrt(N[i]*N[i]+N[i+1]*N[i+1]+N[i+2]*N[i+2])||1; N[i]/=l; N[i+1]/=l; N[i+2]/=l; }
+  geo.attributes.normal.needsUpdate=true;
+}
+function blendKeys(m,w,act,u){
+  if(m.lastU===u && m.lastA===act) return;
+  m.lastU=u; m.lastA=act;
+  const pos=m.geo.attributes.position.array, mo=m.morph, n=pos.length; pos.set(m.rest);
+  for(let k=0;k<m.keys.length;k++){const a=w[k+1], d=m.keys[k]; if(a!==0) for(let i=0;i<n;i++) pos[i]+=a*d[i];}
+  if(mo && act>0) for(let i=0;i<n;i++) pos[i]+=act*mo[i];
+  m.geo.attributes.position.needsUpdate=true; fastNormals(m.geo);
+  if(mo) tint(m,act);
+}
+// ossa: per ogni posa Blender ha scritto rotazione e posizione del perno; stessa curva della pelle
+const _q0=new THREE.Quaternion(), _t0=V(), _m1=new THREE.Matrix4(), _one=V(1,1,1), FX=new THREE.Matrix4().makeScale(-1,1,1);
+const GR=['clav','scap','upper','fore','rad','hand'], DM={}; for(const g of GR) DM[g]={1:new THREE.Matrix4(),[-1]:new THREE.Matrix4()};
+function boneMatrix(g,w){
+  const B=RIG.bones[g], q=[0,0,0,0], t=[0,0,0];
+  B.k.forEach((r,j)=>{for(let i=0;i<4;i++) q[i]+=w[j]*r[i]; for(let i=0;i<3;i++) t[i]+=w[j]*r[4+i];});
+  _q0.set(...q).normalize(); _t0.set(...t);
+  DM[g][1].compose(_t0,_q0,_one).multiply(_m1.makeTranslation(-B.c[0],-B.c[1],-B.c[2]));
+  DM[g][-1].copy(FX).multiply(DM[g][1]).multiply(FX);
+}
+
+/* ---------- etichette ---------- */
+const TAGS=[ // nome, muscolo, strato, da dove si vede
+  ['gran dorsale','dors','sup','b'],['trapezio','trap','sup','b'],['deltoide posteriore','delp','sup','b'],
+  ['grande rotondo','tmag','deep','b'],['romboidi','romb','deep','b'],['bicipite','bic','arm','f'],['brachiale','brac','deep','f']
+].map(([txt,key,layer,from])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,key,layer,from,p:V()};});
+function centroid(m,out){ // centro del muscolo (sinistro), nel mondo
+  const p=m.geo.attributes.position.array, n=p.length/3; let x=0,y=0,z=0;
+  for(let i=0;i<p.length;i+=3){x+=p[i];y+=p[i+1];z+=p[i+2];}
+  return out.set(x/n,y/n,z/n).applyMatrix4(m.mesh.matrixWorld);
+}
+
+/* ---------- tempo ---------- */
+const D={rest:.6,push:2,hold:.6,ret:3}, TT=D.rest+D.push+D.hold+D.ret, REPS=10;
+function state(t){
+  if(t<D.rest) return {phase:'rest',u:0,k:0};
+  t-=D.rest; if(t<D.push){const u=t/D.push; return {phase:'push',u,k:u};}
+  t-=D.push; if(t<D.hold) return {phase:'hold',u:1,k:1};
+  t-=D.hold; const u=t/D.ret; return {phase:'ret',u,k:1-u};
+}
+const CUES={
+  rest:['Partenza','var(--rest)','Braccia distese in alto, palmi in avanti. Schiena e testa appoggiate, piedi a terra.','inspira'],
+  push1:['Tira','var(--pull)','Prima abbassa le spalle, lontano dalle orecchie. Poi fai scendere i gomiti.','espira'],
+  push2:['Tira','var(--pull)','Gomiti verso le costole. Le mani fanno da ganci: tira con la schiena, non con le braccia.','espira'],
+  hold:['Pausa','var(--hold)','Mani all’altezza delle spalle, petto alto. Un attimo fermo.',''],
+  ret:['Torna','var(--ret)','Torna su piano, tre secondi, frenando il peso. Le spalle risalgono per ultime e i pesi non devono battere.','inspira']
+};
+
+let mode='musc', showTags=true, t=0;
+const tmp2=V();
+
+const BN={clav:'clav_',scap:'scapola_',upper:'omero_',fore:'ulna_',rad:'radio_',hand:'manoossa_'};
+function pose(t){
+  const st=state(t), u=st.k, p=ease(u);                                  // u: tempo nel movimento, p: strada fatta dalla leva
+  let prim;
+  if(st.phase==='rest') prim=.1;
+  else if(st.phase==='push') prim=.5+.5*p;
+  else if(st.phase==='hold') prim=1;
+  else prim=.4+.35*p;
+  if(RIG){
+    const w=keyWeights(u);
+    moveMachine(RIG,w,p);
+    for(const g of GR){ boneMatrix(g,w);
+      for(const s of [1,-1]){ const o=parts[BN[g]+(s>0?'L':'R')]; if(o) o.matrix.copy(DM[g][s]); } }
+    for(const m of muscles) if(m.mesh.visible) blendKeys(m,w,prim*ACTMAX[m.key],u);
+    if(skinM) blendKeys(skinM,w,0,u);
+  }
+
+  // testi
+  let key=st.phase; if(key==='push') key=st.u<.45?'push1':'push2';
+  const c=CUES[key];
+  $('phase').textContent=c[0]; $('phase').style.background=c[1];
+  $('cueText').textContent=c[2]; $('breath').textContent=c[3]?'Respiro: '+c[3]:'';
+  $('mark').style.left='calc('+(t/TT*100)+'% - 1px)';
+}
+
+function applyMode(){
+  const musc=mode!=='body', deep=mode==='deep';
+  M.skin.opacity=musc?.28:1; M.skin.depthWrite=!musc; M.skin.needsUpdate=true;
+  for(const m of muscles) m.twin.visible=m.mesh.visible=musc && (m.layer==='arm' || m.layer===(deep?'deep':'sup'));
+  for(const n in parts) if(isBone(n)) parts[n].visible=musc;
+  for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+  $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
+}
+$('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
+function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
+$('tags').onclick=()=>setTags(!showTags);
+
+/* ---------- viste ---------- */
+// la torre dei pesi è alla destra della persona: di lato la guardo da sinistra
+const VIEWS={tq:[2.1,1.75,3.0],side:[3.9,1.25,.2],front:[-.06,1.4,4.2],back:[1.5,1.7,-3.5]};
+let camGoal=null;
+function setView(k){
+  camGoal=V(...VIEWS[k]);
+  for(const b of $('views').children) b.setAttribute('aria-pressed',b.dataset.v===k);
+}
+$('views').onclick=e=>{if(e.target.dataset.v) setView(e.target.dataset.v);};
+controls.addEventListener('start',()=>{camGoal=null; for(const b of $('views').children) b.setAttribute('aria-pressed',false);});
+camera.position.set(...VIEWS.tq);
+
+function resize(){
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+}
+function placeTags(){
+  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2);
+  for(const g of TAGS){
+    const m=muscles.find(m=>m.key===g.key);
+    const vis=showTags && mode!=='body' && m && m.mesh.visible && (g.layer==='arm' || g.layer===(mode==='deep'?'deep':'sup')) && (g.from==='b'?cd.z>.2:cd.z<.3);
+    if(!vis){g.el.style.display='none'; continue;}
+    const p=centroid(m,g.p);
+    if(g.key==='dors') p.y-=.05;
+    if(g.key==='trap'){ p.x-=.06; p.y+=.06; }
+    if(g.key==='delp') p.x+=.13;
+    if(g.key==='tmag'){ p.x+=.06; p.y-=.05; }
+    p.project(camera);
+    if(p.z>1){g.el.style.display='none'; continue;}
+    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
+  }
+}
+
+/* ---------- ciclo ---------- */
+let rep=1, playing=true, speed=1, last=null;
+function frame(now){
+  if(last!==null && playing){
+    t+=Math.min(.1,(now-last)/1000)*speed;
+    if(t>=TT){t-=TT; rep=rep%REPS+1;}
+    $('scrub').value=Math.round(t/TT*1000);
+    $('count').textContent='Ripetizione '+rep+' di '+REPS;
+  }
+  last=now;
+  pose(t);
+  if(camGoal){camera.position.lerp(camGoal,.12); if(camera.position.distanceTo(camGoal)<.01) camGoal=null;}
+  fadeGhosts(); resize(); controls.update(); renderer.render(scene,camera); placeTags();
+  requestAnimationFrame(frame);
+}
+function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
+$('play').onclick=()=>setPlaying(!playing);
+$('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
+$('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
+window.__cp={pose,TT,muscles,parts,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();},levers,THREE,camera,controls,DM,rig:()=>RIG,state};
+applyMode(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

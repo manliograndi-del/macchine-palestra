@@ -31,6 +31,7 @@
   <div class="grp" id="modes">
     <button data-m="body">Corpo</button><button data-m="musc" aria-pressed="true">Muscoli</button><button data-m="deep">Muscoli profondi</button>
   </div>
+  <div class="grp"><button id="tags">Nascondi i nomi</button></div>
   <div class="grp"><button id="play" aria-pressed="false">Muovi</button></div>
   <input id="t" type="range" min="0" max="1000" value="30" aria-label="Istante del movimento">
   <span class="fase" id="fase">partenza</span>
@@ -43,10 +44,10 @@
 </main>
 <script>
 const frames=[document.getElementById('a'),document.getElementById('b')];
-let view='tq', mode='musc', t=.03, playing=false, last=null;
+let view='tq', mode='musc', t=.03, playing=false, last=null, names=true;
 const api=f=>f.contentWindow&&f.contentWindow.__lr;
 function apply(){
-  for(const f of frames){ const L=api(f); if(!L) continue; L.setView(view); L.setMode(mode); L.setT(t); }
+  for(const f of frames){ const L=api(f); if(!L) continue; L.setView(view); L.setMode(mode); L.setT(t); L.setTags(names); }
 }
 function setT(v){
   t=v; document.getElementById('t').value=Math.round(v*1000);
@@ -57,6 +58,8 @@ document.getElementById('views').onclick=e=>{ if(!e.target.dataset.v) return; vi
   for(const b of e.currentTarget.children) b.setAttribute('aria-pressed',b===e.target); apply(); };
 document.getElementById('modes').onclick=e=>{ if(!e.target.dataset.m) return; mode=e.target.dataset.m;
   for(const b of e.currentTarget.children) b.setAttribute('aria-pressed',b===e.target); apply(); };
+document.getElementById('tags').onclick=e=>{ names=!names; e.currentTarget.textContent=names?'Nascondi i nomi':'Mostra i nomi';
+  for(const f of frames){ const L=api(f); if(L) L.setTags(names); } };
 document.getElementById('t').oninput=e=>{ playing=false; document.getElementById('play').setAttribute('aria-pressed',false); setT(e.target.value/1000); };
 document.getElementById('play').onclick=e=>{ playing=!playing; e.currentTarget.setAttribute('aria-pressed',playing); };
 function frame(now){

@@ -69,7 +69,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags" aria-pressed="true">Nomi</button>
+      <button id="tags">Nascondi i nomi</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -497,7 +497,8 @@ function applyMode(){
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
 }
 $('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
-$('tags').onclick=e=>{showTags=!showTags; e.currentTarget.setAttribute('aria-pressed',showTags);};
+function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
+$('tags').onclick=()=>setTags(!showTags);
 
 /* ---------- viste ---------- */
 const VIEWS={tq:[-1.75,1.4,-1.75],side:[-2.9,.9,.32],back:[0,1.1,-2.35],front:[1.5,1.25,2.9]};
@@ -550,7 +551,7 @@ function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
 $('play').onclick=()=>setPlaying(!playing);
 $('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
 $('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
-window.__lr={muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
+window.__lr={setTags,muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
 applyMode(); requestAnimationFrame(frame);
 </script>
 </body>
