@@ -3,18 +3,19 @@
 // ha un colore suo (ossa e macchina in nero): i punti di quel colore dicono se si vede e dove.
 import * as THREE from 'three';
 
-const LW=340, H=23, ENTRA=9, ESCE=4;                                // punti che bastano per far comparire un nome, e sotto i quali sparisce
+const LW=340, ENTRA=9, ESCE=4;                                // punti che bastano per far comparire un nome, e sotto i quali sparisce
 
-/* muscoli: [{key, mesh, twin}] (twin: la copia specchiata)   nomi: {key: 'nome'}   colori: {key: '#...'} (pallino accanto al nome)   ostacoli: () => mesh che possono coprire
+/* muscoli: [{key, mesh, twin}] (twin: la copia specchiata, se c'e')   nomi: {key: 'nome'}   colori: {key: '#...'} (pallino accanto al nome)   ostacoli: () => mesh che possono coprire
    strato: il div sopra la tela   barra: i pulsanti in alto, da non coprire   nascosti: il div che elenca chi da qui non si vede */
-export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,muscoli,nomi,colori={},ostacoli}){
+export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,muscoli,nomi,colori={},ostacoli,riga=()=>23}){
+  let H=23;                                                         // altezza di una riga di nomi; riga(larghezza) la cambia, per chi ha molti nomi sul telefono
   const scena=new THREE.Scene(); scena.matrixWorldAutoUpdate=false;
   const rt=new THREE.WebGLRenderTarget(LW,150,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
   let buf=null, copie=[], quando=0, tenuti=null, ultimoCam=new THREE.Matrix4(), forza=true;
   const nero=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,toneMapped:false});
   const copia=(src,mat,id)=>{ const m=new THREE.Mesh(src.geometry,mat); m.matrixAutoUpdate=false; m.matrixWorldAutoUpdate=false; m.frustumCulled=false; scena.add(m); copie.push({m,src,id}); };
   const chi=[];                                                     // id -> {key, lato}
-  for(const x of muscoli) for(const [src,lato] of [[x.mesh,1],[x.twin,-1]]){
+  for(const x of muscoli) for(const [src,lato] of [[x.mesh,1],[x.twin,-1]]) if(src){
     const id=chi.length+1; chi.push({key:x.key,lato});
     const mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,toneMapped:false}); mat.color.setRGB(id*4/255,0,0,THREE.LinearSRGBColorSpace);
     copia(src,mat,id);
@@ -70,7 +71,7 @@ export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,musc
   }
 
   function disponi(){
-    const G=guarda(), {S,w,h}=G;
+    const G=guarda(), {S,w,h}=G; H=riga(w);
     const di=(key,min)=>{ const r=[]; chi.forEach((c,i)=>{ if(c.key===key&&S[i].n>=min) r.push({...S[i],lato:c.lato}); }); return r; };
     const mosso=!ultimoCam.equals(camera.matrixWorld); ultimoCam.copy(camera.matrixWorld);
     const vive=[], ciechi=[];
@@ -81,7 +82,7 @@ export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,musc
     }
     const firma=vive.map(v=>v.key).join(), ora=performance.now();
     const LWm=Math.max(0,...vive.map(v=>v.w)), gap=Math.min(34,w*.04);
-    const su=(barra?barra.offsetTop+barra.offsetHeight:0)+16, giu=h-14-(nascosti&&nascosti.textContent?nascosti.offsetHeight+6:0);
+    const su=(barra?barra.offsetTop+barra.offsetHeight:0)+16, giu=h-14-(nascosti&&nascosti.textContent?nascosti.offsetHeight+10:0);
     const stretto=w<2*LWm+240, cambia=forza||mosso||tenuti!==firma;
     if(stretto) file(vive,G,su,giu,cambia); else {
     const xL=Math.max(LWm+6,G.x0-gap), xR=Math.min(w-LWm-6,G.x1+gap);

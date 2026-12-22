@@ -26,6 +26,11 @@
   button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
   .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
   .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
+  .tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+  .fili{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .fili path{stroke:#1c2430;stroke-width:1;opacity:.6;fill:none}
+  .fili circle{fill:#1c2430;stroke:#fff;stroke-width:1}
+  .nasc{position:absolute;left:10px;right:10px;bottom:8px;font-size:.75rem;color:var(--muted);text-align:center;pointer-events:none}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
   .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
   .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
@@ -69,10 +74,11 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
   </div>
 
   <div class="card">
@@ -99,9 +105,9 @@
   <div class="card">
     <div class="legend">
       <div><i style="background:#c21f14"></i>Trapezio e romboidi <span>· lavoro principale</span></div>
-      <div><i style="background:#d9695c"></i>Gran dorsale <span>· aiuta</span></div>
-      <div><i style="background:#d97a1e"></i>Deltoide posteriore e bicipite <span>· aiutano</span></div>
-      <div><i style="background:#e6c9bf"></i>A riposo</div>
+      <div><i style="background:#d9695c"></i>Gran dorsale e grande rotondo <span>· aiutano</span></div>
+      <div><i style="background:#d9641a"></i>Deltoide posteriore, bicipite, sottospinato <span>· aiutano</span></div>
+      <div><i style="background:#e6c9bf"></i>Deltoide anteriore e medio <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato; i muscoli piatti della schiena scivolano sulle costole e, accorciandosi, si ispessiscono; tutti si gonfiano quando lavorano. La macchina è ricostruita dalle figure del manuale Technogym Selection Low Row: le misure vanno confrontate con quella vera.</p>
   </div>
@@ -111,6 +117,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {creaEtichette} from './etichette.js';
+import {creaRespiro,fiato} from './respiro.js';
 
 const $ = id => document.getElementById(id);
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -257,11 +265,13 @@ const MDEF={
   tmag:['scap','hum',0xc21f14,'deep'],
   infr:['scap','hum',0xd9641a,'deep']
 };
-const parts={}, muscles=[], bones=[];
+const parts={}, muscles=[], bones=[]; let resp=null;
 const isBone=n=>/^(scapola|ossa|omero|radio|clav|manoossa)/.test(n);
 fetch('low-row-rig.json').then(r=>r.json()).then(rig=>{
   RIG=rig; REST={1:joints(1,0,HAND0.y,HAND0.z), [-1]:joints(-1,0,HAND0.y,HAND0.z)};
   pad.position.z=rig.chestFront+.034;
+  // il petto è appoggiato al cuscinetto: l'aria allarga soprattutto i fianchi e la pancia
+  resp=creaRespiro({gruppo:scene,spalla:rig.SN,ampiezza:{petto:.0015,fianchi:.014,pancia:.016,su:.003},tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>etichette&&etichette.rifai();
   new GLTFLoader().load('low-row.glb',g=>{
   const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
   for(const o of list){
@@ -275,7 +285,7 @@ fetch('low-row-rig.json').then(r=>r.json()).then(rig=>{
       const keys=rig.keys.slice(1).map(k=>take('u'+Math.round(k*100)));
       geo.morphAttributes={}; o.updateMorphTargets();
       o.material=new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,emissive:d[2],emissiveIntensity:0});
-      o.castShadow=false;
+      o.castShadow=false; resp.segui(o.material);
       const mm={mesh:o,key,s:suf==='L'?1:-1,A:d[0],B:d[1],exp:1,layer:d[3],geo,morph,keys:keys.every(Boolean)?keys:null,rest:Float32Array.from(geo.attributes.position.array)};
       if(key==='bic') prepBelly(mm);
       muscles.push(mm);
@@ -418,10 +428,19 @@ const DM={1:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:n
           [-1]:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:new THREE.Matrix4(),hand:new THREE.Matrix4()}};
 
 /* ---------- etichette ---------- */
-const TAGS=[
-  ['trapezio',()=>T.trap,'u'],['gran dorsale',()=>T.lat,'u'],['romboidi',()=>T.rhom,'d'],['deltoide posteriore',()=>T.delt,'u'],['bicipite',()=>T.bic,'u']
-].map(([txt,at,kind])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,at,kind};});
-const T={trap:V(),lat:V(),rhom:V(),delt:V(),bic:V()};
+// tutti i muscoli disegnati hanno il loro nome (etichette.js); il pallino dice quanto lavorano
+const NOMI={trap:'trapezio',romb:'romboidi',dors:'gran dorsale',tmag:'grande rotondo',delt:'deltoide posteriore',bic:'bicipite',infr:'sottospinato',delx:'deltoide anteriore e medio'};
+const COLORI={trap:'#c21f14',romb:'#c21f14',dors:'#d9695c',tmag:'#d9695c',delt:'#d9641a',bic:'#d9641a',infr:'#d9641a',delx:'#e6c9bf'};
+let etichette=null;
+function placeTags(){
+  if(!etichette){
+    if(!muscles.length||!resp.pronto) return;
+    const coppie=muscles.filter(m=>m.s===1).map(m=>({key:m.key,mesh:m.mesh,twin:muscles.find(x=>x.key===m.key&&x.s===-1).mesh}));
+    etichette=creaEtichette({renderer,camera,canvas,strato:$('tagLayer'),barra:document.querySelector('.bar.top'),nascosti:$('nasc'),muscoli:[...coppie,...resp.voci],nomi:{...NOMI,...resp.nomi},colori:{...COLORI,...resp.colori},
+      ostacoli:()=>{ const r=[]; scene.traverse(o=>{ if(o.isMesh&&o!==parts.pelle&&!muscles.some(m=>m.mesh===o)&&!resp.voci.some(v=>v.mesh===o||v.twin===o)&&o.castShadow!==false) r.push(o); }); return r; }});
+  }
+  etichette.aggiorna(showTags&&mode!=='body');
+}
 
 /* ---------- tempo ---------- */
 const D={rest:.6,pull:2,hold:1,ret:3}, TT=D.rest+D.pull+D.hold+D.ret, REPS=10;
@@ -469,16 +488,12 @@ function pose(t){
     for(const m of muscles) if(m.s===s && m.mesh.visible)
       m.belly?bellyDeform(m,D[m.A],D[m.B],ACT[m.key]) : m.keys?blendKeys(m,kw,ACT[m.key]) : skin(m,D[m.A],D[m.B],ACT[m.key]);
     for(const m of bones) if(m.s===s && m.mesh.visible) skin(m,D[m.A],D[m.B],0);
-    if(s>0){ // dove mettere i nomi
-      const mk=RIG.marks.L, dx=J.sh.x-R.sh.x;
-      T.trap.set((mk.root[0]+dx)*.6,mk.root[1]+.02,mk.root[2]-.05); T.rhom.set(mk.root[0]*.5,mk.root[1],mk.root[2]-.03);
-      T.lat.set(RIG.SN[0]-.06,RIG.SN[1]-.25,RIG.SN[2]-.13);
-      T.delt.copy(J.S).add(tmp.set(.03,-.03,-.08)); T.bic.copy(J.S).lerp(J.E,.5).add(tmp.set(.03,.05,0));
-    }
   }
   // la pelle: pose intermedie preparate in Blender, mescolate secondo l'avanzamento del movimento
   const pelle=parts.pelle;
   if(pelle && pelle.morphTargetInfluences && kw) kw.forEach((w,i)=>pelle.morphTargetInfluences[i]=w);
+
+  if(resp) resp.aggiorna(fiato(t,[D.rest,D.pull,D.hold,D.ret]));
 
   // testi
   let key=st.phase; if(key==='pull') key=st.u<.35?'pull1':'pull2';
@@ -487,7 +502,6 @@ function pose(t){
   $('cueText').textContent=c[2]; $('breath').textContent=c[3]?'Respiro: '+c[3]:'';
   $('mark').style.left='calc('+(t/TT*100)+'% - 1px)';
 }
-function u2(a){return a;}
 
 function applyMode(){
   const musc=mode!=='body', deep=mode==='deep';
@@ -495,6 +509,9 @@ function applyMode(){
   for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+  if(resp) resp.mostra(musc);
+  if(etichette) etichette.rifai();
+  $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }
 $('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
 function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
@@ -517,21 +534,6 @@ function resize(){
     renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
   }
 }
-function placeTags(){
-  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2).clone();
-  for(const g of TAGS){
-    const isM=g.kind==='m';
-    let vis=showTags && (isM || (g.kind==='d'?mode==='deep':mode==='musc'));
-    const p=g.at().clone();
-    // i nomi dei muscoli della schiena si vedono solo guardando da dietro
-    if(vis && !isM && g.el.textContent!=='bicipite' && cd.z<.15) vis=false;
-    if(vis && g.el.textContent==='bicipite' && cd.x<.2 && cd.z>-.2 && cd.z<.6) vis=cd.x>-.9?false:true;
-    p.project(camera);
-    if(!vis||p.z>1){g.el.style.display='none'; continue;}
-    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
-  }
-}
-
 /* ---------- ciclo ---------- */
 let rep=1, playing=true, speed=1, last=null;
 function frame(now){
@@ -551,7 +553,7 @@ function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
 $('play').onclick=()=>setPlaying(!playing);
 $('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
 $('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
-window.__lr={setTags,muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
+window.__cp=window.__lr={resp:()=>resp,tags:()=>etichette,camera,controls,parts,frames:n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r(); f();}),setTags,muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
 applyMode(); requestAnimationFrame(frame);
 </script>
 </body>

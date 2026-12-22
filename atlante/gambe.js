@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {creaEtichette} from './etichette.js';
+import {creaRespiro,fiato} from './respiro.js';
 
 const $ = id => document.getElementById(id);
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -89,7 +90,7 @@ const world=new THREE.Group(); scene.add(world);
 const body=new THREE.Group(), bodyIn=new THREE.Group(); world.add(body); body.add(bodyIn);
 const machine=new THREE.Group(); world.add(machine);
 
-let mode='musc', showTags=true, t=0, RIG=null, C=null, tags=null;
+let mode='musc', showTags=true, t=0, RIG=null, C=null, tags=null, resp=null;
 // i pezzi che coprono i muscoli diventano trasparenti: sedile sempre, schienale visto da dietro, torre vista da davanti
 const ghosts=[], livello={sedile:1,dietro:1,davanti:1,cuscino:1};
 function ghost(m,tipo){ m.material=m.material.clone(); ghosts.push([m,tipo]); return m; }
@@ -189,6 +190,7 @@ function carica(){
     RIG=rig; world.position.y=-rig.floor;                              // piedi a terra
     body.position.set(...rig.hp); body.rotation.x=-rig.tilt; bodyIn.position.set(-rig.hp[0],-rig.hp[1],-rig.hp[2]);
     muovi=C.macchina(rig);
+    resp=creaRespiro({gruppo:bodyIn,spalla:rig.S,ampiezza:C.respiro,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>tags&&tags.rifai();
     new GLTFLoader().load(C.modello+'.glb',g=>{
       const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
       for(const o of list){
@@ -202,16 +204,17 @@ function carica(){
           if(skin){ o.material=M.skin; o.renderOrder=2; skinM=mm; continue; }
           const d=C.muscoli[key]; if(!d){ o.visible=false; continue; }
           const uv=geo.attributes.uv; mm.amp=new Float32Array(uv.count); for(let i=0;i<uv.count;i++) mm.amp[i]=uv.getX(i)/100;   // quanto si gonfia ogni punto
-          o.material=new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,emissive:d.colore||0x000000,emissiveIntensity:0}); o.castShadow=false;
+          o.material=new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,emissive:d.colore||0x000000,emissiveIntensity:0}); o.castShadow=false; resp.segui(o.material);
           const twin=new THREE.Mesh(geo,o.material); twin.scale.x=-1; twin.frustumCulled=false; o.parent.add(twin);                 // il destro è lo specchio
           Object.assign(mm,{twin,strati:d.strati,att:d.att}); muscles.push(mm);
         } else { if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.material=M.bone; o.matrixAutoUpdate=false; }
       }
       bodyIn.add(g.scene);
       const nomi={}, colori={}; for(const k in C.muscoli){ const m=C.muscoli[k]; nomi[k]=m.nome; colori[k]=m.colore?'#'+m.colore.toString(16).padStart(6,'0'):'#e6c9bf'; }
-      const propri=new Set([skinM.mesh,...muscles.flatMap(m=>[m.mesh,m.twin])]);
-      tags=creaEtichette({renderer,camera,canvas,strato:$('tagLayer'),barra:document.querySelector('.bar.top'),nascosti:$('nasc'),muscoli:muscles,nomi,colori,
-        ostacoli:()=>{ const r=[]; world.traverse(o=>{ if(o.isMesh&&!propri.has(o)&&o.material!==M.cover) r.push(o); }); return r; }});
+      const etichetta=()=>{ const propri=new Set([skinM.mesh,...[...muscles,...resp.voci].flatMap(m=>[m.mesh,m.twin])]);
+      tags=creaEtichette({renderer,camera,canvas,strato:$('tagLayer'),barra:document.querySelector('.bar.top'),nascosti:$('nasc'),muscoli:[...muscles,...resp.voci],nomi:{...nomi,...resp.nomi},colori:{...colori,...resp.colori},
+        ostacoli:()=>{ const r=[]; world.traverse(o=>{ if(o.isMesh&&!propri.has(o)&&o.material!==M.cover) r.push(o); }); return r; }}); };
+      if(resp.pronto) etichetta(); else resp.quandoPronto=etichetta;                  // i nomi quando ci sono anche i polmoni
       applyMode();
     });
   });
@@ -277,6 +280,7 @@ function pose(t){
     for(const m of muscles) if(m.mesh.visible) blendKeys(m,w,prim*m.att,u);
     if(skinM) blendKeys(skinM,w,0,u);
   }
+  if(resp) resp.aggiorna(fiato(t,[D.rest,D.push,D.hold,D.ret]));
   let key=st.phase; if(key==='push') key=st.u<.45?'push1':'push2';
   const c=C.testi[key];
   $('phase').textContent=c[0]; $('phase').style.background={rest:'var(--rest)',push:'var(--pull)',hold:'var(--hold)',ret:'var(--ret)'}[st.phase];
@@ -290,6 +294,7 @@ function applyMode(){
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
   $('tags').disabled=!musc;                                          // sul corpo intero non ci sono nomi
+  if(resp) resp.mostra(musc);
   if(tags) tags.rifai();
 }
 function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
@@ -334,6 +339,6 @@ export function avvia(conf){
   $('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
   const v0=$('views').querySelector('[aria-pressed="true"]').dataset.v; setView(v0); camera.position.copy(camGoal);
   carica(); applyMode(); requestAnimationFrame(frame);
-  window.__cp={THREE,camera,controls,muscles,parts,scene,machine,setView,state,TT,tags:()=>tags,rig:()=>RIG,ghosts,
+  window.__cp={resp:()=>resp,THREE,camera,controls,muscles,parts,scene,machine,setView,state,TT,tags:()=>tags,rig:()=>RIG,ghosts,
     setT:v=>{setPlaying(false); t=v*TT*.9999;},setMode:m=>{mode=m; applyMode();},frames:n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r(); f();})};
 }
