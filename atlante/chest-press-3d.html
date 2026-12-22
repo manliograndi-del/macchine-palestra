@@ -3,55 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chest Press in 3D, versione atlante</title>
-<style>
-  :root{
-    --bg:#f1efe9; --card:#fff; --ink:#1c2430; --muted:#5d6878; --line:#dcd8cd;
-    --accent:#0b6e8f; --pull:#c0392b; --hold:#8e1f14; --ret:#2f7fb8; --rest:#9aa4b1;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{max-width:1040px;margin:0 auto;padding:16px 14px 40px}
-  h1{font-size:1.5rem;margin:0 0 2px}
-  h2{font-size:1.05rem;margin:2px 4px 6px}
-  .sub{color:var(--muted);margin:0 0 12px}
-  .stage{position:relative;background:linear-gradient(#f7f5f0,#e6e2d8);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .stage canvas{display:block;width:100%;height:min(72vh,640px);touch-action:none;cursor:grab}
-  .bar{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-  .bar.top{top:10px}
-  .bar>*{pointer-events:auto}
-  .grp{display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .grp button{border:0;border-radius:0;background:transparent;padding:7px 12px}
-  .grp button+button{border-left:1px solid var(--line)}
-  button{font:inherit;font-size:.9rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
-  button:disabled{opacity:.45;cursor:default}
-  button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
-  .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
-  .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
-  .tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
-  .fili{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-  .fili path{stroke:#1c2430;stroke-width:1;opacity:.6;fill:none}
-  .fili circle{fill:#1c2430;stroke:#fff;stroke-width:1}
-  .nasc{position:absolute;left:10px;right:10px;bottom:8px;font-size:.75rem;color:var(--muted);text-align:center;pointer-events:none}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
-  .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
-  .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
-  .cueText{font-size:1.15rem;font-weight:600;min-height:2.9em;display:flex;align-items:center}
-  .breath{color:var(--muted);font-size:.95rem;text-align:right;min-width:86px}
-  .tempo{position:relative;height:30px;margin-top:10px;display:flex;border-radius:8px;overflow:hidden;font-size:.78rem;color:#fff;font-weight:600}
-  .tempo div{display:flex;align-items:center;justify-content:center;white-space:nowrap}
-  .tempo .mark{position:absolute;top:0;bottom:0;width:3px;background:#111}
-  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-  input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
-  .count{color:var(--muted);font-variant-numeric:tabular-nums}
-  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:2px 4px}
-  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-  .legend span{color:var(--muted)}
-  .setup{margin:0 4px;padding-left:20px}
-  .setup li{margin:3px 0}
-  .note{color:var(--muted);font-size:.85rem;margin:12px 4px 0}
-  @media (max-width:760px){.cue{grid-template-columns:1fr}.breath{text-align:left}.hint{display:none}}
-</style>
+<title>Chest Press in 3D: i muscoli al lavoro</title>
+<meta name="theme-color" content="#0c0b0c">
+<link rel="icon" href="../immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="../stile/palestra.css">
+<script src="../stile/palestra.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -59,10 +16,20 @@
 }}
 </script>
 </head>
-<body>
+<body data-esercizio="chest-press">
+<a class="salta" href="#play">Vai ai comandi dell’animazione</a>
+<header class="testa">
+  <a class="marchio" href="../index.html">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu"><a href="../index.html#esercizi">Tutti gli esercizi</a></nav>
+</header>
+
 <main>
-  <h1>Chest Press in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
-  <p class="sub">Technogym Selection. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  <section class="palco">
+  <div class="titolo">
+    <p class="zona">Petto</p>
+    <h1>Chest <b>Press</b></h1>
+    <p class="sub">Si spinge in avanti: lavora il petto. Macchina Technogym Selection. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  </div>
 
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
@@ -85,7 +52,7 @@
     <div class="nasc" id="nasc"></div>
   </div>
 
-  <div class="card">
+  <div class="banda">
     <div class="cue">
       <div class="phase" id="phase">Partenza</div>
       <div class="cueText" id="cueText"></div>
@@ -105,9 +72,11 @@
       <span class="count" id="count">Ripetizione 1 di 10</span>
     </div>
   </div>
+  </section>
 
-  <div class="card">
-    <h2>Prima di cominciare</h2>
+  <section class="consigli">
+  <div>
+    <h2>Prima di <b>cominciare</b></h2>
     <ul class="setup">
       <li><b>Sedile</b> (pomello giallo sotto il sedile): alzalo o abbassalo finché le maniglie sono a metà petto, all'altezza dei capezzoli.</li>
       <li><b>Schiena e testa</b> appoggiate allo schienale, <b>piedi</b> ben piantati a terra.</li>
@@ -115,8 +84,10 @@
       <li><b>Easy Start</b>: se le maniglie sono troppo indietro, spingi giù la leva gialla sul braccio sinistro della macchina e le porta avanti. Così parti senza forzare le spalle.</li>
     </ul>
   </div>
+  </section>
 
-  <div class="card">
+  <section class="legenda">
+    <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Gran pettorale <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Deltoide anteriore, tricipite, coracobrachiale <span>· aiutano</span></div>
@@ -124,7 +95,7 @@
       <div><i style="background:#e6c9bf"></i>Deltoide medio e posteriore, bicipite <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran pettorale scivola sul torace verso l'omero e, accorciandosi, si ispessisce; tutti si gonfiano quando lavorano. Nella presa prona il radio gira intorno all'ulna. La macchina è ricostruita dalle foto Technogym e da un video della Selection Chest Press: le misure vanno confrontate con quella vera.</p>
-  </div>
+  </section>
 </main>
 
 <script type="module">

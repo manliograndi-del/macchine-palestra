@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Affondo camminato con kettlebell in 3D, versione atlante</title>
-<link rel="stylesheet" href="gambe.css">
+<title>Affondo camminato con kettlebell in 3D: i muscoli al lavoro</title>
+<meta name="theme-color" content="#0c0b0c">
+<link rel="icon" href="../immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="../stile/palestra.css">
+<script src="../stile/palestra.js"></script>
 <style>@media (max-width:590px){.stage canvas{height:min(80vh,700px)}.tag{font-size:.66rem;padding:1px 6px}.tag i{width:7px;height:7px;margin-right:4px}}</style>
 <script type="importmap">
 {"imports":{
@@ -13,10 +17,20 @@
 }}
 </script>
 </head>
-<body>
+<body data-esercizio="affondo">
+<a class="salta" href="#play">Vai ai comandi dell’animazione</a>
+<header class="testa">
+  <a class="marchio" href="../index.html">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu"><a href="../index.html#esercizi">Tutti gli esercizi</a></nav>
+</header>
+
 <main>
-  <h1>Affondo camminato in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">con due kettlebell, versione atlante</small></h1>
-  <p class="sub">In inglese <i>walking lunge</i>: si cammina a passi lunghi, scendendo ogni volta fin quasi a toccare terra col ginocchio dietro. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  <section class="palco">
+  <div class="titolo">
+    <p class="zona">Cosce e glutei</p>
+    <h1>Affondo <b>camminato</b></h1>
+    <p class="sub">In inglese <i>walking lunge</i>: si cammina a passi lunghi, scendendo ogni volta fin quasi a toccare terra col ginocchio dietro. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  </div>
 
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
@@ -39,7 +53,7 @@
     <div class="nasc" id="nasc"></div>
   </div>
 
-  <div class="card">
+  <div class="banda">
     <div class="cue">
       <div class="phase" id="phase">Sali</div>
       <div class="cueText" id="cueText"></div>
@@ -59,9 +73,11 @@
       <span class="count" id="count">Passo 1 di 12</span>
     </div>
   </div>
+  </section>
 
-  <div class="card">
-    <h2>Prima di cominciare</h2>
+  <section class="consigli">
+  <div>
+    <h2>Prima di <b>cominciare</b></h2>
     <ul class="setup">
       <li><b>Spazio</b>: una decina di passi lunghi in linea retta, su un pavimento che non scivola.</li>
       <li><b>Kettlebell</b>: una per mano, braccia distese lungo i fianchi, palmi verso le cosce. Prima prova senza peso, poi con pesi leggeri.</li>
@@ -70,9 +86,8 @@
       <li><b>Più facile</b>: a ogni passo unisci i piedi e ritrova l’equilibrio. Qui sopra vedi la versione continua, più difficile.</li>
     </ul>
   </div>
-
-  <div class="card">
-    <h2>Errori da evitare</h2>
+  <div>
+    <h2>Errori da <b>evitare</b></h2>
     <ul class="setup">
       <li><b>Ginocchio davanti che cade in dentro</b>: deve restare sopra il piede, nella stessa direzione.</li>
       <li><b>Tallone davanti che si stacca</b>: allunga il passo e spingi col piede intero.</li>
@@ -80,8 +95,10 @@
       <li><b>Busto che crolla in avanti</b> o pesi che dondolano: sguardo avanti, spalle ferme, togli peso.</li>
     </ul>
   </div>
+  </section>
 
-  <div class="card">
+  <section class="legenda">
+    <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Quadricipite (vasto laterale, mediale e intermedio, retto femorale), grande e medio gluteo <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Bicipite femorale, semitendinoso, semimembranoso, adduttori, piccolo gluteo, tensore della fascia lata, piriforme, gastrocnemio, soleo, tibiale anteriore, ileopsoas, gracile, sartorio <span>· aiutano, frenano e portano avanti la gamba</span></div>
@@ -89,7 +106,7 @@
     </div>
     <p class="note">Le due gambe si colorano in momenti diversi: quella davanti lavora di più, quella dietro aiuta e poi spinge. I colori sono indicativi: per quadricipite, glutei, dietro della coscia e muscoli del tronco seguono l’ordine trovato dagli studi con gli elettrodi sulla pelle, per i muscoli profondi non ci sono misure. Fonti: <a href="https://doi.org/10.1519/JSC.0000000000000976">Stastny 2015</a> (affondo camminato coi manubri), <a href="https://doi.org/10.1371/journal.pone.0230841">Muyor 2020</a>, <a href="https://doi.org/10.4085/1062-6050-47.4.16">Riemann 2012</a>, <a href="https://doi.org/10.3390/healthcare11060916">López-de-Celis 2023</a>, trovati su PubMed.</p>
     <p class="note">Pelle, scheletro, muscoli e polmoni vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Anche il modello di questa pagina è distribuito con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it">CC BY-SA 4.0</a>.</p>
-  </div>
+  </section>
 </main>
 
 <script type="module">

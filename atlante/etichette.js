@@ -3,12 +3,12 @@
 // ha un colore suo (ossa e macchina in nero): i punti di quel colore dicono se si vede e dove.
 import * as THREE from 'three';
 
-const LW=340, ENTRA=9, ESCE=4;                                // punti che bastano per far comparire un nome, e sotto i quali sparisce
+const LARGA=340, ALTA=192, ENTRA=9, ESCE=4;                                // punti che bastano per far comparire un nome, e sotto i quali sparisce
 
 /* muscoli: [{key, mesh, twin}] (twin: la copia specchiata, se c'e')   nomi: {key: 'nome'}   colori: {key: '#...'} (pallino accanto al nome)   ostacoli: () => mesh che possono coprire
    strato: il div sopra la tela   barra: i pulsanti in alto, da non coprire   nascosti: il div che elenca chi da qui non si vede */
 export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,muscoli,nomi,colori={},ostacoli,riga=()=>23}){
-  let H=23;                                                         // altezza di una riga di nomi; riga(larghezza) la cambia, per chi ha molti nomi sul telefono
+  let LW=LARGA, H=23;                                                         // altezza di una riga di nomi; riga(larghezza) la cambia, per chi ha molti nomi sul telefono
   const scena=new THREE.Scene(); scena.matrixWorldAutoUpdate=false;
   const rt=new THREE.WebGLRenderTarget(LW,150,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
   let buf=null, copie=[], quando=0, tenuti=null, ultimoCam=new THREE.Matrix4(), forza=true;
@@ -30,8 +30,9 @@ export function creaEtichette({renderer,camera,canvas,strato,barra,nascosti,musc
   const visibile=o=>{ for(let p=o;p;p=p.parent) if(!p.visible) return false; return true; };
 
   function guarda(){                                                 // immagine nascosta: dove si vede ogni muscolo
-    const w=canvas.clientWidth, h=canvas.clientHeight, lh=Math.max(40,Math.round(LW*h/w));
-    if(rt.height!==lh||!buf){ rt.setSize(LW,lh); buf=new Uint8Array(LW*lh*4); }
+    const w=canvas.clientWidth, h=canvas.clientHeight; LW=Math.min(680,Math.max(LARGA,Math.round(ALTA*w/h)));   // su schermi larghi si allarga anche l'immagine, se no la figura diventa minuscola
+    const lh=Math.max(40,Math.round(LW*h/w));
+    if(rt.height!==lh||rt.width!==LW||!buf){ rt.setSize(LW,lh); buf=new Uint8Array(LW*lh*4); }
     if(!preparato){ preparato=true; for(const o of ostacoli()) copia(o,nero,0); }
     for(const c of copie){
       const s=c.src; c.m.visible=visibile(s) && (c.id>0 || !(s.material.transparent && s.material.opacity<.6));

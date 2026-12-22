@@ -3,88 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Macchine Technogym: come si usano, in 3D</title>
-<style>
-  body{margin:0;background:#f1efe9;color:#1c2430;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{max-width:760px;margin:0 auto;padding:28px 16px 48px}
-  h1{font-size:1.6rem;margin:0 0 6px}
-  h2{font-size:1.2rem;margin:26px 0 2px}
-  .sub{color:#5d6878;margin:0 0 22px}
-  h2+.sub{margin-bottom:12px}
-  a.card{display:block;background:#fff;border:1px solid #dcd8cd;border-radius:12px;padding:14px 16px;margin:10px 0;color:inherit;text-decoration:none}
-  a.card:hover{border-color:#0b6e8f}
-  a.card b{display:block;font-size:1.1rem;color:#0b6e8f;margin-bottom:2px}
-  a.card span{color:#5d6878}
-  .note{color:#5d6878;font-size:.85rem;margin-top:26px}
-</style>
+<title>Palestra in 3D: i muscoli al lavoro, esercizio per esercizio</title>
+<meta name="description" content="Sette esercizi da palestra in 3D: sei macchine Technogym Selection e l’affondo camminato. Si vede quali muscoli lavorano, come ci si muove e quando si respira.">
+<meta name="theme-color" content="#0c0b0c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Palestra in 3D: i muscoli al lavoro">
+<meta property="og:description" content="Sette esercizi da girare, fermare e guardare sotto la pelle.">
+<meta property="og:url" content="https://manliograndi-del.github.io/macchine-palestra/">
+<meta property="og:image" content="https://manliograndi-del.github.io/macchine-palestra/immagini/condividi.jpg">
+<link rel="icon" href="immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="stile/palestra.css">
+<script src="stile/palestra.js"></script>
 </head>
 <body>
+<a class="salta" href="#esercizi">Vai agli esercizi</a>
+<header class="testa">
+  <a class="marchio" href="./">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu">
+    <a href="#esercizi">Esercizi</a>
+    <a class="extra" href="#dentro">Cosa si vede</a>
+    <a href="#sapere">Da sapere</a>
+  </nav>
+</header>
+
 <main>
-  <h1>Macchine Technogym Selection</h1>
-  <p class="sub">Come si usano e quali muscoli lavorano, con una persona in 3D che esegue l'esercizio.</p>
+  <section class="apertura">
+    <div class="film"><video data-largo="immagini/apertura.mp4" data-alto="immagini/affondo.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+    <h1><span>Muscoli</span> <span>al lavoro</span></h1>
+    <p>Sette esercizi in 3D: li giri, li fermi e guardi cosa si muove sotto la pelle.</p>
+    <div class="azioni">
+      <a class="tasto" href="#esercizi">Scegli l’esercizio</a>
+      <a class="tasto chiaro" href="atlante/affondo-3d.html">Apri l’affondo</a>
+    </div>
+    <button class="ferma" type="button" aria-label="Ferma il filmato"></button>
+  </section>
 
-  <h2>Chest Press</h2>
-  <p class="sub">Si spinge in avanti: lavora il petto.</p>
-  <a class="card" href="atlante/chest-press-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: gran pettorale, deltoide anteriore, tricipite, dentato anteriore.</span>
-  </a>
+  <div class="scelta">
+    <span id="domanda">Cosa vuoi <b>allenare?</b></span>
+    <div class="zone" role="group" aria-labelledby="domanda">
+      <button type="button" data-zona="" aria-pressed="true">Tutto</button>
+      <button type="button" data-zona="petto" aria-pressed="false">Petto</button>
+      <button type="button" data-zona="schiena" aria-pressed="false">Schiena</button>
+      <button type="button" data-zona="cosce" aria-pressed="false">Cosce</button>
+      <button type="button" data-zona="glutei" aria-pressed="false">Glutei</button>
+    </div>
+    <span id="quanti" aria-live="polite">7 esercizi</span>
+  </div>
 
-  <h2>Low Row</h2>
-  <p class="sub">Si tira verso di sé: lavora la schiena.</p>
-  <a class="card" href="atlante/low-row-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: gran dorsale, trapezio, romboidi, deltoide, bicipite.</span>
-  </a>
-  <a class="card" href="low-row-3d.html">
-    <b>Versione 1</b>
-    <span>Corpo più semplice e colori dei muscoli più accesi.</span>
-  </a>
-  <a class="card" href="confronto.html">
-    <b>Le due versioni a confronto</b>
-    <span>Affiancate e comandate insieme: stessa vista, stesso istante del movimento.</span>
-  </a>
+  <section class="sezione" id="esercizi">
+    <h2 class="grande">Sei <b>macchine</b><br>e un esercizio <b>libero</b></h2>
+    <div class="griglia">
+      <a class="carta" data-zone="petto" href="atlante/chest-press-3d.html">
+        <img src="immagini/chest-press.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/chest-press.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Petto</small><strong>Chest <b>Press</b></strong><em>Gran pettorale, deltoide anteriore, tricipite, dentato anteriore</em></span>
+      </a>
+      <a class="carta" data-zone="schiena" href="atlante/low-row-3d.html">
+        <img src="immagini/low-row.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/low-row.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Schiena</small><strong>Low <b>Row</b></strong><em>Trapezio, romboidi, gran dorsale, deltoide posteriore, bicipite</em></span>
+      </a>
+      <a class="carta" data-zone="schiena" href="atlante/vertical-traction-3d.html">
+        <img src="immagini/vertical-traction.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/vertical-traction.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Schiena</small><strong>Vertical <b>Traction</b></strong><em>Gran dorsale, grande rotondo, trapezio, romboidi, bicipite</em></span>
+      </a>
+      <a class="carta" data-zone="cosce" href="atlante/leg-curl-3d.html">
+        <img src="immagini/leg-curl.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/leg-curl.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Dietro della coscia</small><strong>Leg <b>Curl</b></strong><em>Bicipite femorale, semitendinoso, semimembranoso, gastrocnemio</em></span>
+      </a>
+      <a class="carta" data-zone="cosce" href="atlante/adductor-3d.html">
+        <img src="immagini/adductor.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/adductor.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Interno coscia</small><strong><b>Adductor</b></strong><em>Adduttori lungo, grande e breve, gracile, pettineo</em></span>
+      </a>
+      <a class="carta" data-zone="glutei" href="atlante/abductor-3d.html">
+        <img src="immagini/abductor.webp" alt="" width="600" height="800" loading="lazy">
+        <video src="immagini/abductor.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Glutei</small><strong><b>Abductor</b></strong><em>Medio, piccolo e grande gluteo, tensore della fascia lata</em></span>
+      </a>
+      <a class="carta larga" data-zone="cosce glutei" href="atlante/affondo-3d.html">
+        <img src="immagini/affondo-lato.webp" alt="" width="1200" height="800" loading="lazy">
+        <video src="immagini/affondo-lato.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+        <span><small>Cosce e glutei, senza macchina</small><strong>Affondo <b>camminato</b></strong><em>Con una kettlebell per mano: quadricipite, grande e medio gluteo, muscoli dietro la coscia</em></span>
+      </a>
+    </div>
+  </section>
 
-  <h2>Vertical Traction</h2>
-  <p class="sub">Si tira dall'alto verso il basso: lavora la schiena.</p>
-  <a class="card" href="atlante/vertical-traction-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: gran dorsale, grande rotondo, trapezio, romboidi, bicipite.</span>
-  </a>
+  <section class="sezione" id="dentro" style="padding-top:0">
+    <div class="coppia gira">
+      <div>
+        <div class="foto"><img src="immagini/strati.webp" alt="La stessa persona alla Low Row in tre viste: con la pelle, coi muscoli in superficie, coi muscoli profondi" width="1200" height="800" loading="lazy"></div>
+        <div class="terzi" aria-hidden="true"><span>Corpo</span><span>Muscoli</span><span>Muscoli profondi</span></div>
+      </div>
+      <div>
+        <h2 class="grande rosso">Sotto la pelle</h2>
+        <p>Con un tasto togli la pelle e vedi i muscoli in superficie, con un altro quelli profondi. Più un muscolo lavora, più si accende. I nomi compaiono ai lati e si possono nascondere.</p>
+        <a class="tasto vuoto" href="atlante/low-row-3d.html">Apri la Low Row</a>
+      </div>
+    </div>
+    <div class="coppia">
+      <div class="foto"><img src="immagini/respiro.webp" alt="Il torace visto dentro: costole, polmoni e diaframma" width="1200" height="800" loading="lazy"><video src="immagini/respiro.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></div>
+      <div>
+        <h2 class="grande rosso">Il respiro giusto</h2>
+        <p>I polmoni si riempiono e si svuotano insieme al movimento. Una riga sotto l’animazione dice quando inspirare e quando espirare.</p>
+        <a class="tasto vuoto" href="atlante/adductor-3d.html">Apri l’Adductor</a>
+      </div>
+    </div>
+  </section>
 
-  <h2>Leg Curl</h2>
-  <p class="sub">Da seduti si piegano le ginocchia: lavora il dietro della coscia.</p>
-  <a class="card" href="atlante/leg-curl-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: bicipite femorale, semitendinoso, semimembranoso, gastrocnemio.</span>
-  </a>
-
-  <h2>Adductor</h2>
-  <p class="sub">Si chiudono le ginocchia: lavora l'interno coscia.</p>
-  <a class="card" href="atlante/adductor-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: adduttore lungo, grande adduttore, adduttore breve, gracile, pettineo.</span>
-  </a>
-
-  <h2>Abductor</h2>
-  <p class="sub">Si aprono le ginocchia: lavorano i glutei.</p>
-  <a class="card" href="atlante/abductor-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: medio gluteo, piccolo gluteo, grande gluteo, tensore della fascia lata.</span>
-  </a>
-
-  <h2>Affondo camminato con kettlebell</h2>
-  <p class="sub">Si cammina a passi lunghi con un peso per mano: lavorano cosce e glutei.</p>
-  <a class="card" href="atlante/affondo-3d.html">
-    <b>Versione atlante</b>
-    <span>Pelle, scheletro e muscoli veri di un atlante anatomico: quadricipite, grande gluteo, medio gluteo, muscoli dietro la coscia.</span>
-  </a>
-
-  <p class="note">Il 3D si apre meglio su computer o tablet; i modelli della versione atlante pesano dai 6 agli 11 MB l'uno.
-  Indicazioni generali, non sostituiscono un istruttore. Le misure delle macchine sono ricavate dai disegni dei manuali
-  Technogym e da foto e video, e vanno confrontate con quelle vere. Versione atlante: dati da <i>Z-Anatomy, the libre 3D atlas of anatomy</i>
-  (CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>; i modelli sono distribuiti con la
-  stessa licenza. Versione 1: corpo e scheletro da <i>Human Base Meshes</i> di Blender Studio (CC0).</p>
+  <section class="sezione grigia versioni">
+    <div>
+      <h2 class="grande">Low Row, <b>due versioni</b></h2>
+      <p>La prima ha un corpo più semplice e colori più accesi. Nel confronto stanno affiancate e si muovono insieme: stessa vista, stesso istante.</p>
+    </div>
+    <div class="azioni sinistra">
+      <a class="tasto vuoto" href="low-row-3d.html">Versione 1</a>
+      <a class="tasto vuoto" href="confronto.html">Metti a confronto</a>
+    </div>
+  </section>
 </main>
+
+<footer class="pie" id="sapere">
+  <h2>Da <b>sapere</b></h2>
+  <div class="colonne">
+    <div>
+      <h3>Come usarla</h3>
+      <p>Il 3D si apre meglio su computer o tablet: ogni modello pesa dai 6 agli 11 MB. Sono indicazioni generali, non sostituiscono un istruttore.</p>
+    </div>
+    <div>
+      <h3>Le macchine</h3>
+      <p>Le misure sono ricavate dai disegni dei manuali Technogym, da foto e da video, e vanno confrontate con quelle vere. Pagina personale, non collegata a Technogym né ad altre aziende.</p>
+    </div>
+    <div>
+      <h3>Fonti e licenze</h3>
+      <p>Corpo, muscoli e scheletro: dati da <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it">CC BY-SA 4.0</a>), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Modelli, immagini e filmati di questo sito sono distribuiti con la stessa licenza. Low Row versione 1: corpo e scheletro da <i>Human Base Meshes</i> di Blender Studio (CC0).</p>
+    </div>
+  </div>
+</footer>
 </body>
 </html>

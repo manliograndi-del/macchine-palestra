@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Leg Curl in 3D, versione atlante</title>
-<link rel="stylesheet" href="gambe.css">
+<title>Leg Curl in 3D: i muscoli al lavoro</title>
+<meta name="theme-color" content="#0c0b0c">
+<link rel="icon" href="../immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="../stile/palestra.css">
+<script src="../stile/palestra.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -12,10 +16,20 @@
 }}
 </script>
 </head>
-<body>
+<body data-esercizio="leg-curl">
+<a class="salta" href="#play">Vai ai comandi dell’animazione</a>
+<header class="testa">
+  <a class="marchio" href="../index.html">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu"><a href="../index.html#esercizi">Tutti gli esercizi</a></nav>
+</header>
+
 <main>
-  <h1>Leg Curl in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
-  <p class="sub">Technogym Selection, da seduti: si piegano le ginocchia spingendo il rullo in basso e indietro, per il dietro della coscia. Non è la Leg Extension, che fa il contrario. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  <section class="palco">
+  <div class="titolo">
+    <p class="zona">Dietro della coscia</p>
+    <h1>Leg <b>Curl</b></h1>
+    <p class="sub">Technogym Selection, da seduti: si piegano le ginocchia spingendo il rullo in basso e indietro, per il dietro della coscia. Non è la Leg Extension, che fa il contrario. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  </div>
 
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
@@ -38,7 +52,7 @@
     <div class="nasc" id="nasc"></div>
   </div>
 
-  <div class="card">
+  <div class="banda">
     <div class="cue">
       <div class="phase" id="phase">Partenza</div>
       <div class="cueText" id="cueText"></div>
@@ -58,9 +72,11 @@
       <span class="count" id="count">Ripetizione 1 di 10</span>
     </div>
   </div>
+  </section>
 
-  <div class="card">
-    <h2>Prima di cominciare</h2>
+  <section class="consigli">
+  <div>
+    <h2>Prima di <b>cominciare</b></h2>
     <ul class="setup">
       <li><b>Per sederti</b>: premi il pulsante giallo della leva sul disco e portala avanti, i rulli si abbassano.</li>
       <li><b>Sedile</b> (leva gialla sotto la maniglia sinistra): le ginocchia vanno appena oltre il bordo, all’altezza del centro del disco, col rullo alto appoggiato subito sotto.</li>
@@ -68,9 +84,8 @@
       <li><b>Peso</b>: il perno giallo nel pacco pesi. Scegline uno che riesci a frenare al ritorno: 3 serie da 8-12 ripetizioni.</li>
     </ul>
   </div>
-
-  <div class="card">
-    <h2>Errori da evitare</h2>
+  <div>
+    <h2>Errori da <b>evitare</b></h2>
     <ul class="setup">
       <li><b>Ginocchia lontane dal centro del disco</b>: sposta il sedile finché coincidono, se no il rullo striscia sulla gamba.</li>
       <li><b>Sedere che si stacca</b> o schiena che si inarca: tieniti alle maniglie e togli peso.</li>
@@ -78,15 +93,17 @@
       <li><b>Peso che batte al ritorno</b>: tre secondi per tornare.</li>
     </ul>
   </div>
+  </section>
 
-  <div class="card">
+  <section class="legenda">
+    <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Bicipite femorale (capo lungo e capo breve), semitendinoso, semimembranoso <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Gastrocnemio, gracile, sartorio, popliteo <span>· aiutano</span></div>
       <div><i style="background:#e6c9bf"></i>Soleo, quadricipite (retto femorale, vasto laterale, mediale e intermedio) <span>· a riposo</span></div>
     </div>
     <p class="note">La macchina è ricostruita dal disegno quotato del manuale Technogym Selection e da due filmati: le misure vanno confrontate con quella vera. Nelle viste coi muscoli il sedile diventa trasparente, perché li coprirebbe. Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: gli attacchi di ogni muscolo seguono le ossa, il resto si accorcia o si allunga mantenendo il suo volume.</p>
-  </div>
+  </section>
 </main>
 
 <script type="module">

@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adductor in 3D, versione atlante</title>
-<link rel="stylesheet" href="gambe.css">
+<title>Adductor in 3D: i muscoli al lavoro</title>
+<meta name="theme-color" content="#0c0b0c">
+<link rel="icon" href="../immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="../stile/palestra.css">
+<script src="../stile/palestra.js"></script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -12,10 +16,20 @@
 }}
 </script>
 </head>
-<body>
+<body data-esercizio="adductor">
+<a class="salta" href="#play">Vai ai comandi dell’animazione</a>
+<header class="testa">
+  <a class="marchio" href="../index.html">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu"><a href="../index.html#esercizi">Tutti gli esercizi</a></nav>
+</header>
+
 <main>
-  <h1>Adductor in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
-  <p class="sub">Technogym Selection: si chiudono le ginocchia contro i cuscini, per l’interno coscia. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  <section class="palco">
+  <div class="titolo">
+    <p class="zona">Interno coscia</p>
+    <h1><b>Adductor</b></h1>
+    <p class="sub">Technogym Selection: si chiudono le ginocchia contro i cuscini, per l’interno coscia. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  </div>
 
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
@@ -38,7 +52,7 @@
     <div class="nasc" id="nasc"></div>
   </div>
 
-  <div class="card">
+  <div class="banda">
     <div class="cue">
       <div class="phase" id="phase">Partenza</div>
       <div class="cueText" id="cueText"></div>
@@ -58,9 +72,11 @@
       <span class="count" id="count">Ripetizione 1 di 10</span>
     </div>
   </div>
+  </section>
 
-  <div class="card">
-    <h2>Prima di cominciare</h2>
+  <section class="consigli">
+  <div>
+    <h2>Prima di <b>cominciare</b></h2>
     <ul class="setup">
       <li><b>Siediti</b> a gambe chiuse, schiena e testa appoggiate, piedi sui pioli, cuscini all’interno delle ginocchia.</li>
       <li><b>Apertura</b> (leva gialla di lato): tirala e apri le gambe fin dove l’interno coscia tira senza far male, poi lasciala.</li>
@@ -68,9 +84,8 @@
       <li><b>Per uscire</b>: tira di nuovo la leva gialla, così le gambe si liberano.</li>
     </ul>
   </div>
-
-  <div class="card">
-    <h2>Errori da evitare</h2>
+  <div>
+    <h2>Errori da <b>evitare</b></h2>
     <ul class="setup">
       <li><b>Partenza troppo aperta</b>: deve tirare, non far male. Riduci l’apertura con la leva gialla.</li>
       <li><b>Spingere coi piedi</b>: i piedi sono solo appoggiati, spingono le ginocchia.</li>
@@ -78,15 +93,17 @@
       <li><b>Lasciar riaprire di colpo</b>: tre secondi per tornare.</li>
     </ul>
   </div>
+  </section>
 
-  <div class="card">
+  <section class="legenda">
+    <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Adduttore lungo, grande adduttore, adduttore breve <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Gracile, pettineo <span>· aiutano</span></div>
       <div><i style="background:#e6c9bf"></i>Grande, medio e piccolo gluteo, tensore della fascia lata, piriforme, sartorio, quadricipite (retto femorale, vasto laterale, mediale e intermedio) <span>· a riposo</span></div>
     </div>
     <p class="note">La macchina è ricostruita dalle foto Technogym, dal disegno quotato del manuale (linea Element+, stessa meccanica) e dai filmati: le misure vanno confrontate con quella vera. Per lasciare in vista l’interno coscia non sono disegnati i muscoli dietro la coscia, che qui non fanno il movimento. Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: gli attacchi di ogni muscolo seguono le ossa, il resto si accorcia o si allunga mantenendo il suo volume.</p>
-  </div>
+  </section>
 </main>
 
 <script type="module">
