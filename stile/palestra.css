@@ -166,14 +166,30 @@ input[type=range]{flex:1;min-width:160px;height:28px;accent-color:var(--rosso)}
 .striscia{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px var(--lato) 18px;scroll-padding:0 var(--lato);scrollbar-color:var(--rosso) var(--line)}
 .striscia .carta{flex:0 0 clamp(190px,21vw,250px);scroll-snap-align:start}
 
+/* riquadro "Chi lavora": la figurina rossa e rosa, come le targhette sulle macchine */
+.chi{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:26px clamp(32px,6vw,96px);align-items:center;margin-bottom:clamp(48px,6vw,80px)}
+.chi h2{grid-column:1/-1;margin-bottom:0}
+.sagome{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bianco);border-top:5px solid var(--rosso);padding:18px 10px 14px}
+.sagome img{width:100%;height:auto;max-width:180px;margin:0 auto}
+.sagome figcaption{text-align:center;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);margin-top:8px}
+.chi-leg{display:grid;gap:14px;max-width:38em}
+.chi-leg p{position:relative;padding-left:30px}
+.chi-leg .intro{padding-left:0;font-size:1.05rem;font-weight:500}
+.chi-leg i.r,.chi-leg i.p{position:absolute;left:0;top:.3em;width:16px;height:16px}
+.chi-leg i.r{background:#d9120b}.chi-leg i.p{background:#f59a93}
+.chi-leg .note{margin-top:0;padding-left:0}
+.chi-leg .note i{white-space:nowrap}
+
 /* dentro la pagina di confronto restano solo l'animazione e i comandi */
-.cornice .testa,.cornice .titolo,.cornice .consigli,.cornice .altri,.cornice .pie,.cornice .salta,.cornice .versione{display:none}
+.cornice .testa,.cornice .titolo,.cornice .consigli,.cornice .altri,.cornice .pie,.cornice .salta,.cornice .versione,.cornice .chi{display:none}
 .cornice{--lato:16px;--aria:28px}
 .cornice .stage canvas{height:min(72vh,540px)}
 .cornice .cueText{min-height:2.8em!important}
 
 @media (max-width:1180px){.hint{display:none}.palco .bar button{font-size:.8rem;padding:9px 10px}}
 @media (max-width:959px){
+  .chi{grid-template-columns:1fr}
+  .sagome{max-width:600px}
   .griglia{grid-template-columns:repeat(2,1fr)}
   .larga{aspect-ratio:3/2}
   .pie .colonne{grid-template-columns:1fr}

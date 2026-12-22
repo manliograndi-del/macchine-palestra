@@ -8,7 +8,9 @@ const ESERCIZI=[
   ['leg-curl','Dietro della coscia','Leg <b>Curl</b>'],
   ['adductor','Interno coscia','<b>Adductor</b>'],
   ['abductor','Glutei','<b>Abductor</b>'],
-  ['affondo','Cosce e glutei','Affondo <b>camminato</b>']
+  ['affondo','Cosce e glutei','Affondo <b>camminato</b>'],
+  ['flexability-anterior','Allungamento','Flexability <b>Anterior</b>'],
+  ['flexability-posterior','Allungamento','Flexability <b>Posterior</b>']
 ];
 
 document.addEventListener('DOMContentLoaded',()=>{

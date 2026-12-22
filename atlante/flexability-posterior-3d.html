@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexability Posterior in 3D: i muscoli che si allungano</title>
+<meta name="theme-color" content="#0c0b0c">
+<link rel="icon" href="../immagini/icona.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="../stile/palestra.css">
+<script src="../stile/palestra.js"></script>
+<style>@media (max-width:590px){.stage canvas{height:min(80vh,700px)}.tag{font-size:.66rem;padding:1px 6px}.tag i{width:7px;height:7px;margin-right:4px}}</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body data-esercizio="flexability-posterior">
+<a class="salta" href="#play">Vai ai comandi dell’animazione</a>
+<header class="testa">
+  <a class="marchio" href="../index.html">Palestra <b>in 3D</b></a>
+  <nav aria-label="Menu"><a href="../index.html#esercizi">Tutti gli esercizi</a></nav>
+</header>
+
+<main>
+  <section class="palco">
+  <div class="titolo">
+    <p class="zona">Allungamento · dietro della coscia</p>
+    <h1>Flexability <b>Posterior</b></h1>
+    <p class="sub">Qui non si ripete un movimento: si scende piano nell’allungamento, lo si tiene respirando, poi si torna su e si cambia gamba. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="side" aria-pressed="true">Di lato</button>
+        <button data-v="tq">Tre quarti</button>
+        <button data-v="front">Dai piedi</button>
+        <button data-v="back">Dall’altro lato</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
+  </div>
+
+  <div class="banda">
+    <div class="cue">
+      <div class="phase" id="phase">Sistemati</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" id="tempo" aria-hidden="true">
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  </section>
+
+  <section class="consigli">
+  <div>
+    <h2>Prima di <b>cominciare</b></h2>
+    <ul class="setup">
+      <li><b>Sdraiati</b> sul carrello, schiena appoggiata e testa sul poggiatesta.</li>
+      <li><b>Gamba da allungare</b>: tesa sul cuscino della leva, pianta del piede contro la pedana.</li>
+      <li><b>Altra gamba</b>: piegata, col piede appoggiato sulla sua pedana a terra.</li>
+      <li><b>Mani</b> sul manubrio ad arco sopra il petto. La leva gialla sblocca il freno: tirala per scendere, lasciala per fermarti.</li>
+      <li><b>Quanto</b>: circa 30 secondi per gamba, due volte. Deve tirare dietro la coscia, mai fare male.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Errori da <b>evitare</b></h2>
+    <ul class="setup">
+      <li><b>Molleggiare</b>: si scende piano e si resta fermi.</li>
+      <li><b>Ginocchio che si piega</b>: la gamba resta tesa, senza bloccare il ginocchio con forza.</li>
+      <li><b>Bacino o testa che si staccano</b>: schiena e nuca restano appoggiate.</li>
+      <li><b>Trattenere il fiato</b>: espira mentre scendi, poi respira lento e profondo.</li>
+    </ul>
+  </div>
+  </section>
+
+  <section class="legenda">
+    <div class="chi">
+      <h2>Cosa si <b>allunga</b></h2>
+      <div class="sagome" role="group" aria-label="Figurina dei muscoli: davanti, dietro e di lato">
+        <figure><img src="../immagini/figurine/flexability-posterior-davanti.webp" width="320" height="800" loading="lazy" alt="Figurina vista davanti"><figcaption>Davanti</figcaption></figure>
+        <figure><img src="../immagini/figurine/flexability-posterior-dietro.webp" width="320" height="800" loading="lazy" alt="Figurina vista dietro"><figcaption>Dietro</figcaption></figure>
+        <figure><img src="../immagini/figurine/flexability-posterior-lato.webp" width="320" height="800" loading="lazy" alt="Figurina vista di lato"><figcaption>Di lato</figcaption></figure>
+      </div>
+      <div class="chi-leg">
+        <p class="intro">Qui i colori non dicono chi fa forza ma chi si allunga: in rosso i muscoli che si allungano di più, in rosa quelli che si allungano meno. Nella figurina la gamba alzata è la destra.</p>
+        <p><i class="r"></i><b>Rosso</b> · si allungano di più, nella gamba alzata: bicipite femorale (capo lungo), semitendinoso e semimembranoso, cioè il dietro della coscia.</p>
+        <p><i class="p"></i><b>Rosa</b> · si allungano meno: gastrocnemio, soleo, grande gluteo e grande adduttore della gamba alzata; erettori della schiena, nella parte bassa.</p>
+        <p class="note">Gli erettori della schiena stanno sotto il gran dorsale e nella figurina non si vedono; il soleo sta in parte sotto il gastrocnemio. Nell’animazione li trovi con «Muscoli profondi».</p>
+        <p class="note">Figurina disegnata con i muscoli di <i>Z-Anatomy</i> (licenza CC BY-SA 4.0).</p>
+      </div>
+    </div>
+    <h2>I colori dei <b>muscoli</b></h2>
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Bicipite femorale (capo lungo), semitendinoso e semimembranoso della gamba alzata <span>· si allungano di più</span></div>
+      <div><i style="background:#d94f7a"></i>Gastrocnemio, soleo, grande gluteo e grande adduttore della gamba alzata, erettori della schiena <span>· si allungano meno</span></div>
+    </div>
+    <p class="note">Più il colore è acceso, più il muscolo è allungato: si accende mentre scendi e si spegne quando torni su. Nel modello i muscoli si allungano e si assottigliano davvero, con il loro volume che resta uguale: il semimembranoso della gamba alzata, per esempio, si allunga di circa un terzo. Elenco dei muscoli dal catalogo Technogym e dal pannello stampato sulla macchina; i tempi dalle indicazioni dell’<i>American College of Sports Medicine</i> sullo stretching (10-30 secondi, ripetuti 2-4 volte).</p>
+    <p class="note">Pelle, scheletro, muscoli e polmoni vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Anche il modello di questa pagina è distribuito con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it">CC BY-SA 4.0</a>. La macchina è disegnata a mano, nelle forme e nelle misure di quella vera (208 × 88,5 cm, alta 125 cm).</p>
+  </section>
+</main>
+
+<script type="module">
+import {avvia} from './flex.js';
+// per ogni muscolo, gamba alzata e gamba piegata: [colore, quanto e' allungato a fondo, quanto e' allungato appena sistemati] (da 0 a 1)
+const R=0xc21f14, P=0xd94f7a, m=(nome,strati,alzata,piegata)=>({nome,strati:strati.split(' '),ruoli:[alzata,piegata],colore:(alzata&&alzata[0]===R)||(piegata&&piegata[0]===R)?R:alzata||piegata?P:0});
+avvia({
+  modello:'flex-posterior', centro:[0,.62,-.22], lontano:1.4,
+  viste:{side:[4.5,1.2,-.22],tq:[3.0,2.0,2.7],front:[-.4,1.7,4.2],back:[-4.4,1.35,.3]},
+  durate:{sist:3,entra:5,tieni:30,esci:4,cambia:3,vero:30}, giroRespiro:6,
+  gambe:['sinistra','destra'],
+  testi:{
+    sist:['Sistemati','Sdraiati sul carrello, testa sul poggiatesta. Gamba {gamba} tesa sulla leva, piede contro la pedana; gamba {altra} piegata, piede a terra. Mani sul manubrio.','normale'],
+    entra:['Scendi','Tira la leva gialla: il carrello scende piano col peso del corpo e la leva alza la gamba tesa, finché senti tirare dietro la coscia {gamba}. Poi lascia la leva.','espira piano'],
+    tieni:['Tieni','Fermo, gamba tesa senza bloccare il ginocchio, schiena e testa appoggiate. Niente molleggi.','lento e profondo'],
+    esci:['Torna su','Tira di nuovo la leva e lascia risalire piano il carrello: la gamba tesa torna giù.','inspira'],
+    cambia:['Cambia','Scendi dalla macchina e cambia gamba: ora è tesa la gamba {altra}.','normale']
+  },
+  muscoli:{
+    bfl:m('bicipite femorale, capo lungo','sup',[R,1,.45],null), st:m('semitendinoso','sup',[R,1,.45],null), sm:m('semimembranoso','sup deep',[R,1,.45],null),
+    gast:m('gastrocnemio','sup',[P,.6,.4],null), sol:m('soleo','sup deep',[P,.5,.35],null), gmax:m('grande gluteo','sup',[P,.6,.3],null), addm:m('grande adduttore','sup deep',[P,.55,.3],null),
+    es:m('erettori della schiena','sup deep',[P,.45,.2],[P,.45,.2]),
+    bfb:m('bicipite femorale, capo breve','deep',null,null), gmed:m('medio gluteo','sup deep',null,null), gmin:m('piccolo gluteo','deep',null,null), tfl:m('tensore della fascia lata','sup',null,null), pir:m('piriforme','deep',null,null),
+    vl:m('vasto laterale','sup',null,null), vm:m('vasto mediale','sup',null,null), vi:m('vasto intermedio','deep',null,null), rf:m('retto femorale','sup',null,null),
+    addl:m('adduttore lungo','sup',null,null), addb:m('adduttore breve','deep',null,null), pett:m('pettineo','sup deep',null,null), grac:m('gracile','sup',null,null),
+    sart:m('sartorio','sup',null,null), ilps:m('ileopsoas','sup deep',null,null), ta:m('tibiale anteriore','sup',null,null),
+    ra:m('retto dell’addome','sup',null,null), eo:m('obliquo esterno','sup',null,null), trap:m('trapezio','sup',null,null)
+  }
+});
+</script>
+</body>
+</html>
