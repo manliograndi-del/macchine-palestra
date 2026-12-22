@@ -45,7 +45,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Mostra i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -105,8 +105,7 @@
     <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Gran pettorale <span>· lavoro principale</span></div>
-      <div><i style="background:#d9641a"></i>Deltoide anteriore, tricipite, coracobrachiale <span>· aiutano</span></div>
-      <div><i style="background:#c9a227"></i>Dentato anteriore e piccolo pettorale <span>· tengono ferme le scapole</span></div>
+      <div><i style="background:#d9641a"></i>Deltoide anteriore, tricipite, coracobrachiale <span>· aiutano</span>; dentato anteriore e piccolo pettorale <span>· tengono ferme le scapole</span></div>
       <div><i style="background:#e6c9bf"></i>Deltoide medio e posteriore, bicipite <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran pettorale scivola sul torace verso l'omero e, accorciandosi, si ispessisce; tutti si gonfiano quando lavorano. Nella presa prona il radio gira intorno all'ulna. La macchina è ricostruita dalle foto Technogym e da un video della Selection Chest Press: le misure vanno confrontate con quella vera.</p>
@@ -250,8 +249,8 @@ const MDEF={ // osso dell'origine, osso dell'inserzione, colore quando lavora, s
   tri:['upper','fore',0xd9641a,'arm'],
   bic:['upper','rad',0xd9641a,'arm'],
   cora:['scap','upper',0xd9641a,'deep'],
-  serr:['torso','scap',0xc9a227,'deep'],
-  pmin:['torso','scap',0xc9a227,'deep']
+  serr:['torso','scap',0xd9641a,'deep'],
+  pmin:['torso','scap',0xd9641a,'deep']
 };
 const ACTMAX={pec:1,dela:.9,delm:.25,delp:.05,tri:.8,bic:.1,cora:.4,serr:.5,pmin:.3};
 const parts={}, muscles=[]; let resp=null;
@@ -355,7 +354,7 @@ function boneMatrix(out,rows,u){
 /* ---------- etichette ---------- */
 // tutti i muscoli disegnati hanno il loro nome (etichette.js); il pallino dice quanto lavorano
 const NOMI={pec:'gran pettorale',dela:'deltoide anteriore',tri:'tricipite',cora:'coracobrachiale',serr:'dentato anteriore',pmin:'piccolo pettorale',delm:'deltoide medio',delp:'deltoide posteriore',bic:'bicipite'};
-const COLORI={pec:'#c21f14',dela:'#d9641a',tri:'#d9641a',cora:'#d9641a',serr:'#c9a227',pmin:'#c9a227',delm:'#e6c9bf',delp:'#e6c9bf',bic:'#e6c9bf'};
+const COLORI={pec:'#c21f14',dela:'#d9641a',tri:'#d9641a',cora:'#d9641a',serr:'#d9641a',pmin:'#d9641a',delm:'#e6c9bf',delp:'#e6c9bf',bic:'#e6c9bf'};
 let etichette=null;
 function placeTags(){
   if(!etichette){

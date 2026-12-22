@@ -46,7 +46,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Mostra i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -112,7 +112,7 @@
     <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Ileopsoas e retto femorale della gamba dietro <span>· si allungano di più</span></div>
-      <div><i style="background:#d94f7a"></i>Vasti, tensore della fascia lata, sartorio e tibiale anteriore della gamba dietro, retto dell’addome, grande gluteo della gamba davanti <span>· si allungano meno</span></div>
+      <div><i style="background:#d9641a"></i>Vasti, tensore della fascia lata, sartorio e tibiale anteriore della gamba dietro, retto dell’addome, grande gluteo della gamba davanti <span>· si allungano meno</span></div>
     </div>
     <p class="note">Più il colore è acceso, più il muscolo è allungato: si accende mentre entri nell’allungamento e si spegne quando esci. Nel modello i muscoli si allungano e si assottigliano davvero, con il loro volume che resta uguale. Le due gambe fanno cose diverse: quella dietro si allunga davanti all’anca, quella davanti si piega. Elenco dei muscoli dal catalogo e dalle pagine Technogym della macchina; i tempi dalle indicazioni dell’<i>American College of Sports Medicine</i> sullo stretching (10-30 secondi, ripetuti 2-4 volte).</p>
     <p class="note">Pelle, scheletro, muscoli e polmoni vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Anche il modello di questa pagina è distribuito con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it">CC BY-SA 4.0</a>. La macchina è disegnata a mano, nelle forme e nelle misure di quella vera (193 × 57 cm, alta 124 cm).</p>
@@ -122,7 +122,7 @@
 <script type="module">
 import {avvia} from './flex.js';
 // per ogni muscolo, gamba davanti e gamba dietro: [colore, quanto e' allungato a fondo, quanto e' allungato appena sistemati] (da 0 a 1)
-const R=0xc21f14, P=0xd94f7a, m=(nome,strati,davanti,dietro)=>({nome,strati:strati.split(' '),ruoli:[davanti,dietro],colore:(davanti&&davanti[0]===R)||(dietro&&dietro[0]===R)?R:davanti||dietro?P:0});
+const R=0xc21f14, P=0xd9641a, m=(nome,strati,davanti,dietro)=>({nome,strati:strati.split(' '),ruoli:[davanti,dietro],colore:(davanti&&davanti[0]===R)||(dietro&&dietro[0]===R)?R:davanti||dietro?P:0});
 avvia({
   modello:'flex-anterior', centro:[0,.72,-.12], lontano:1.45,
   viste:{side:[-3.7,1.05,-.1],tq:[-2.5,1.55,2.55],front:[.35,1.2,3.9],back:[1.35,1.45,-3.85]},

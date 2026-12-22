@@ -55,7 +55,7 @@ vec3 respira(vec3 p){
 
   const R={gruppo:new THREE.Group(),voci:[],nomi:{polm:'polmoni',diaf:'diaframma',trac:'trachea e bronchi'},colori:{polm:'#e79a9c',diaf:'#b5483a',trac:'#cfe0e6'},pronto:!organi,segui};
   const ROSA=new THREE.Color(0xf0a5a6), SCURO=new THREE.Color(0xb87377), FERMO=new THREE.Color(0xc98f80), LAVORA=new THREE.Color(0xb8321f);
-  let vista=false, voluti=true, mP, mD;
+  let vista=false, voluti=false, mP, mD;                 // polmoni nascosti all'inizio (Manlio: "fanno impressione"); il tasto li fa vedere
   const applica=()=>{ for(const v of R.voci) for(const m of [v.mesh,v.twin]) if(m) m.visible=vista&&voluti; };
   if(organi){
     mP=new THREE.MeshStandardMaterial({color:SCURO,roughness:.6}); mD=new THREE.MeshStandardMaterial({color:FERMO,roughness:.55,side:THREE.DoubleSide});

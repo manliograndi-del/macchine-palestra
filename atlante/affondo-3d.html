@@ -46,7 +46,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Mostra i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -116,8 +116,7 @@
     <h2>I colori dei <b>muscoli</b></h2>
     <div class="legend">
       <div><i style="background:#c21f14"></i>Quadricipite (vasto laterale, mediale e intermedio, retto femorale), grande e medio gluteo <span>· lavoro principale</span></div>
-      <div><i style="background:#d9641a"></i>Bicipite femorale, semitendinoso, semimembranoso, adduttori, piccolo gluteo, tensore della fascia lata, piriforme, gastrocnemio, soleo, tibiale anteriore, ileopsoas, gracile, sartorio <span>· aiutano, frenano e portano avanti la gamba</span></div>
-      <div><i style="background:#c79a1e"></i>Erettori della schiena, retto dell’addome, obliquo esterno, trapezio, flessori delle dita <span>· tengono fermi il busto e i pesi</span></div>
+      <div><i style="background:#d9641a"></i>Bicipite femorale, semitendinoso, semimembranoso, adduttori, piccolo gluteo, tensore della fascia lata, piriforme, gastrocnemio, soleo, tibiale anteriore, ileopsoas, gracile, sartorio <span>· aiutano, frenano e portano avanti la gamba</span>; erettori della schiena, retto dell’addome, obliquo esterno, trapezio, flessori delle dita <span>· tengono fermi il busto e i pesi</span></div>
     </div>
     <p class="note">Le due gambe si colorano in momenti diversi: quella davanti lavora di più, quella dietro aiuta e poi spinge. I colori sono indicativi: per quadricipite, glutei, dietro della coscia e muscoli del tronco seguono l’ordine trovato dagli studi con gli elettrodi sulla pelle, per i muscoli profondi non ci sono misure. Fonti: <a href="https://doi.org/10.1519/JSC.0000000000000976">Stastny 2015</a> (affondo camminato coi manubri), <a href="https://doi.org/10.1371/journal.pone.0230841">Muyor 2020</a>, <a href="https://doi.org/10.4085/1062-6050-47.4.16">Riemann 2012</a>, <a href="https://doi.org/10.3390/healthcare11060916">López-de-Celis 2023</a>, trovati su PubMed.</p>
     <p class="note">Pelle, scheletro, muscoli e polmoni vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Anche il modello di questa pagina è distribuito con licenza <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it">CC BY-SA 4.0</a>.</p>
@@ -138,7 +137,7 @@ const VASTI=[[0,.9],[.08,1],[.16,.7],[.22,.35],[.30,.4],[.42,.6],[.5,.65],[.56,.
   FLESSORE=[[0,.1],[.2,.1],[.35,.35],[.5,.3],[.6,.95],[.68,1],[.77,.6],[.85,.2]],
   DENTRO=[[0,.6],[.1,.65],[.18,.35],[.4,.2],[.58,.45],[.7,.35],[.85,.4]],
   FERMA=[[0,.6],[.16,.75],[.33,.6],[.5,.6],[.66,.75],[.83,.6]], PRESA=[[0,.8],[.5,.8]];
-const R=0xc21f14, A=0xd9641a, G=0xc79a1e, m=(nome,strati,colore,lavoro)=>({nome,strati:strati.split(' '),colore,lavoro});
+const R=0xc21f14, A=0xd9641a, G=0xd9641a, m=(nome,strati,colore,lavoro)=>({nome,strati:strati.split(' '),colore,lavoro});
 avvia({
   centro:[0,.90,0], lontano:1.92, viste:{side:[4.05,1.1,.3],tq:[2.55,1.55,3.1],front:[.35,1.25,4.1],back:[1.45,1.4,-3.8]},
   testi:[
