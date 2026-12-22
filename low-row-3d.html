@@ -49,6 +49,7 @@
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
   </div>
 
   <div class="banda">
@@ -90,6 +91,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {creaEtichette} from './atlante/etichette.js';
 
 const $ = id => document.getElementById(id);
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -308,10 +310,19 @@ const DM={1:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:n
           [-1]:{torso:IDENT,scap:new THREE.Matrix4(),hum:new THREE.Matrix4(),fore:new THREE.Matrix4(),hand:new THREE.Matrix4()}};
 
 /* ---------- etichette ---------- */
-const TAGS=[
-  ['trapezio',()=>T.trap,'u'],['gran dorsale',()=>T.lat,'u'],['romboidi',()=>T.rhom,'d'],['deltoide posteriore',()=>T.delt,'u'],['bicipite',()=>T.bic,'u']
-].map(([txt,at,kind])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,at,kind};});
-const T={trap:V(),lat:V(),rhom:V(),delt:V(),bic:V()};
+// gli stessi nomi delle altre pagine (atlante/etichette.js): ai lati, con una lineetta; il pallino dice quanto lavorano
+const NOMI={trap:'trapezio',romb:'romboidi',dors:'gran dorsale',delt:'deltoide posteriore',bic:'bicipite'};
+const COLORI={trap:'#c21f14',romb:'#c21f14',dors:'#d9695c',delt:'#d9641a',bic:'#d9641a'};
+let etichette=null;
+function placeTags(){
+  if(!etichette){
+    if(!muscles.length) return;
+    const coppie=muscles.filter(m=>m.s===1).map(m=>({key:m.key,mesh:m.mesh,twin:muscles.find(x=>x.key===m.key&&x.s===-1).mesh}));
+    etichette=creaEtichette({renderer,camera,canvas,strato:$('tagLayer'),barra:document.querySelector('.bar.top'),nascosti:$('nasc'),muscoli:coppie,nomi:NOMI,colori:COLORI,
+      ostacoli:()=>{ const r=[]; scene.traverse(o=>{ if(o.isMesh&&o!==parts.pelle&&!muscles.some(m=>m.mesh===o)&&o.castShadow!==false) r.push(o); }); return r; }});
+  }
+  etichette.aggiorna(showTags&&mode!=='body');
+}
 
 /* ---------- tempo ---------- */
 const D={rest:.6,pull:2,hold:1,ret:3}, TT=D.rest+D.pull+D.hold+D.ret, REPS=10;
@@ -330,7 +341,6 @@ const CUES={
 };
 
 let mode='musc', showTags=true, t=0;
-const tmp=V(), tmp2=V();
 
 function pose(t){
   const st=state(t), p=st.p, sc=st.scap;
@@ -357,12 +367,6 @@ function pose(t){
       if(parts[n+suf]) parts[n+suf].matrix.copy(D[k]);
     for(const m of muscles) if(m.s===s && m.mesh.visible){ if(m.key==='bic') spindle(m,J,R,ACT.bic); else skin(m,D[m.A],D[m.B],ACT[m.key]); }
     for(const m of bones) if(m.s===s && m.mesh.visible) skin(m,D[m.A],D[m.B],0);
-    if(s>0){ // dove mettere i nomi
-      const mk=RIG.marks.L, dx=J.sh.x-R.sh.x;
-      T.trap.set((mk.root[0]+dx)*.6,mk.root[1]+.02,mk.root[2]-.05); T.rhom.set(mk.root[0]*.5,mk.root[1],mk.root[2]-.03);
-      T.lat.set(RIG.SN[0]-.06,RIG.SN[1]-.25,RIG.SN[2]-.13);
-      T.delt.copy(J.S).add(tmp.set(.03,-.03,-.08)); T.bic.copy(J.S).lerp(J.E,.5).add(tmp.set(.03,.05,0));
-    }
   }
   // la pelle: pose intermedie preparate in Blender, mescolate secondo l'avanzamento del movimento
   const pelle=parts.pelle;
@@ -390,6 +394,8 @@ function applyMode(){
   for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+  if(etichette) etichette.rifai();
+  $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }
 $('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
 function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
@@ -409,21 +415,7 @@ camera.position.set(...VIEWS.tq);
 function resize(){
   const w=canvas.clientWidth, h=canvas.clientHeight;
   if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
-  }
-}
-function placeTags(){
-  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2).clone();
-  for(const g of TAGS){
-    const isM=g.kind==='m';
-    let vis=showTags && (isM || (g.kind==='d'?mode==='deep':mode==='musc'));
-    const p=g.at().clone();
-    // i nomi dei muscoli della schiena si vedono solo guardando da dietro
-    if(vis && !isM && g.el.textContent!=='bicipite' && cd.z<.15) vis=false;
-    if(vis && g.el.textContent==='bicipite' && cd.x<.2 && cd.z>-.2 && cd.z<.6) vis=cd.x>-.9?false:true;
-    p.project(camera);
-    if(!vis||p.z>1){g.el.style.display='none'; continue;}
-    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(etichette) etichette.rifai();
   }
 }
 
@@ -446,7 +438,7 @@ function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
 $('play').onclick=()=>setPlaying(!playing);
 $('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
 $('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
-window.__lr={setTags,muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
+window.__cp=window.__lr={tags:()=>etichette,camera,controls,parts,frames:n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r(); f();}),setTags,muscles,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();}};
 applyMode(); requestAnimationFrame(frame);
 </script>
 </body>
