@@ -28,6 +28,11 @@
   button[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
   .hint{margin-left:auto;align-self:center;font-size:.8rem;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:6px}
   .tag{position:absolute;transform:translate(-50%,-50%);font-size:.75rem;font-weight:600;background:#1c2430;color:#fff;padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:.92}
+  .tag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+  .fili{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .fili path{stroke:#1c2430;stroke-width:1;opacity:.6;fill:none}
+  .fili circle{fill:#1c2430;stroke:#fff;stroke-width:1}
+  .nasc{position:absolute;left:10px;right:10px;bottom:8px;font-size:.75rem;color:var(--muted);text-align:center;pointer-events:none}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
   .cue{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
   .phase{font-weight:700;color:#fff;border-radius:999px;padding:6px 14px;min-width:104px;text-align:center}
@@ -77,6 +82,7 @@
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
   </div>
 
   <div class="card">
@@ -124,7 +130,7 @@
       <div><i style="background:#c21f14"></i>Gran dorsale <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Grande rotondo, bicipite, brachiale, deltoide posteriore <span>· aiutano</span></div>
       <div><i style="background:#c9a227"></i>Trapezio e romboidi <span>· abbassano e stringono le scapole</span></div>
-      <div><i style="background:#e6c9bf"></i>A riposo</div>
+      <div><i style="background:#e6c9bf"></i>Gran pettorale, deltoide anteriore e medio, sottospinato, tricipite <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran dorsale scivola sul torace verso l’omero e, accorciandosi, si ispessisce. Alzando le braccia anche la scapola sale e ruota, come misurato negli studi sulla spalla. La macchina è ricostruita dal disegno quotato del manuale Technogym e da tre filmati: le misure vanno confrontate con quella vera.</p>
   </div>
@@ -134,6 +140,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {creaEtichette} from './etichette.js';
 
 const $ = id => document.getElementById(id);
 const lerp = (a,b,t) => a+(b-a)*t;
@@ -395,14 +402,19 @@ function boneMatrix(g,w){
 }
 
 /* ---------- etichette ---------- */
-const TAGS=[ // nome, muscolo, strato, da dove si vede
-  ['gran dorsale','dors','sup','b'],['trapezio','trap','sup','b'],['deltoide posteriore','delp','sup','b'],
-  ['grande rotondo','tmag','deep','b'],['romboidi','romb','deep','b'],['bicipite','bic','arm','f'],['brachiale','brac','deep','f']
-].map(([txt,key,layer,from])=>{const el=document.createElement('div'); el.className='tag'; el.textContent=txt; $('tagLayer').appendChild(el); return {el,key,layer,from,p:V()};});
-function centroid(m,out){ // centro del muscolo (sinistro), nel mondo
-  const p=m.geo.attributes.position.array, n=p.length/3; let x=0,y=0,z=0;
-  for(let i=0;i<p.length;i+=3){x+=p[i];y+=p[i+1];z+=p[i+2];}
-  return out.set(x/n,y/n,z/n).applyMatrix4(m.mesh.matrixWorld);
+// tutti i muscoli disegnati hanno il loro nome (etichette.js): rosso il principale, arancio chi aiuta, giallo le scapole, pallido a riposo
+const NOMI={dors:'gran dorsale',trap:'trapezio',pec:'gran pettorale',dela:'deltoide anteriore',delm:'deltoide medio',delp:'deltoide posteriore',romb:'romboidi',
+  tmag:'grande rotondo',infr:'sottospinato',bic:'bicipite',brac:'brachiale',tri:'tricipite'};
+const COLORI={dors:'#c21f14',tmag:'#d9641a',bic:'#d9641a',brac:'#d9641a',delp:'#d9641a',trap:'#c9a227',romb:'#c9a227',
+  pec:'#e6c9bf',dela:'#e6c9bf',delm:'#e6c9bf',infr:'#e6c9bf',tri:'#e6c9bf'};
+let etichette=null;
+function placeTags(){
+  if(!etichette){
+    if(!muscles.length||!skinM) return;
+    etichette=creaEtichette({renderer,camera,canvas,strato:$('tagLayer'),barra:document.querySelector('.bar.top'),nascosti:$('nasc'),muscoli:muscles,nomi:NOMI,colori:COLORI,
+      ostacoli:()=>{ const r=[]; scene.traverse(o=>{ if(o.isMesh&&o!==skinM.mesh&&!muscles.some(m=>m.mesh===o||m.twin===o)&&o.castShadow!==false) r.push(o); }); return r; }});
+  }
+  etichette.aggiorna(showTags&&mode!=='body');
 }
 
 /* ---------- tempo ---------- */
@@ -422,7 +434,6 @@ const CUES={
 };
 
 let mode='musc', showTags=true, t=0;
-const tmp2=V();
 
 const BN={clav:'clav_',scap:'scapola_',upper:'omero_',fore:'ulna_',rad:'radio_',hand:'manoossa_'};
 function pose(t){
@@ -455,6 +466,7 @@ function applyMode(){
   for(const m of muscles) m.twin.visible=m.mesh.visible=musc && (m.layer==='arm' || m.layer===(deep?'deep':'sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
+  if(etichette) etichette.rifai();
   $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }
 $('modes').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m; applyMode();}};
@@ -479,22 +491,6 @@ function resize(){
     renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
   }
 }
-function placeTags(){
-  const w=canvas.clientWidth, h=canvas.clientHeight, cd=camera.getWorldDirection(tmp2);
-  for(const g of TAGS){
-    const m=muscles.find(m=>m.key===g.key);
-    const vis=showTags && mode!=='body' && m && m.mesh.visible && (g.layer==='arm' || g.layer===(mode==='deep'?'deep':'sup')) && (g.from==='b'?cd.z>.2:cd.z<.3);
-    if(!vis){g.el.style.display='none'; continue;}
-    const p=centroid(m,g.p);
-    if(g.key==='dors') p.y-=.05;
-    if(g.key==='trap'){ p.x-=.06; p.y+=.06; }
-    if(g.key==='delp') p.x+=.13;
-    if(g.key==='tmag'){ p.x+=.06; p.y-=.05; }
-    p.project(camera);
-    if(p.z>1){g.el.style.display='none'; continue;}
-    g.el.style.display=''; g.el.style.left=((p.x+1)/2*w)+'px'; g.el.style.top=((1-p.y)/2*h)+'px';
-  }
-}
 
 /* ---------- ciclo ---------- */
 let rep=1, playing=true, speed=1, last=null;
@@ -515,7 +511,7 @@ function setPlaying(v){playing=v; $('play').textContent=v?'Pausa':'Riprendi';}
 $('play').onclick=()=>setPlaying(!playing);
 $('slow').onclick=e=>{speed=speed===1?.35:1; e.currentTarget.setAttribute('aria-pressed',speed!==1);};
 $('scrub').oninput=e=>{setPlaying(false); t=e.target.value/1000*TT*.9999;};
-window.__cp={pose,TT,muscles,parts,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();},levers,THREE,camera,controls,DM,rig:()=>RIG,state};
+window.__cp={tags:()=>etichette,frames:n=>new Promise(r=>{const f=()=>n--?requestAnimationFrame(f):r(); f();}),pose,TT,muscles,parts,setT:v=>{setPlaying(false); t=v*TT*.9999;},setView,setMode:m=>{mode=m; applyMode();},levers,THREE,camera,controls,DM,rig:()=>RIG,state};
 applyMode(); requestAnimationFrame(frame);
 </script>
 </body>

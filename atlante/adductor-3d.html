@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adductor in 3D, versione atlante</title>
+<link rel="stylesheet" href="gambe.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<main>
+  <h1>Adductor in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
+  <p class="sub">Technogym Selection: si chiudono le ginocchia contro i cuscini, per l’interno coscia. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="tq" aria-pressed="true">Tre quarti</button>
+        <button data-v="front">Davanti</button>
+        <button data-v="side">Di lato</button>
+        <button data-v="back">Da dietro</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags">Nascondi i nomi</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
+  </div>
+
+  <div class="card">
+    <div class="cue">
+      <div class="phase" id="phase">Partenza</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" aria-hidden="true">
+      <div style="flex:.6;background:var(--rest)"></div>
+      <div style="flex:2;background:var(--pull)">chiudi · 2 s</div>
+      <div style="flex:.6;background:var(--hold)">pausa</div>
+      <div style="flex:3;background:var(--ret)">torna · 3 s</div>
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count">Ripetizione 1 di 10</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Prima di cominciare</h2>
+    <ul class="setup">
+      <li><b>Siediti</b> a gambe chiuse, schiena e testa appoggiate, piedi sui pioli, cuscini all’interno delle ginocchia.</li>
+      <li><b>Apertura</b> (leva gialla di lato): tirala e apri le gambe fin dove l’interno coscia tira senza far male, poi lasciala.</li>
+      <li><b>Peso</b>: il perno giallo nel pacco pesi. Comincia con poco, l’inguine si stira facilmente: 3 serie da 10-15 ripetizioni.</li>
+      <li><b>Per uscire</b>: tira di nuovo la leva gialla, così le gambe si liberano.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Errori da evitare</h2>
+    <ul class="setup">
+      <li><b>Partenza troppo aperta</b>: deve tirare, non far male. Riduci l’apertura con la leva gialla.</li>
+      <li><b>Spingere coi piedi</b>: i piedi sono solo appoggiati, spingono le ginocchia.</li>
+      <li><b>Schiena che si stacca</b> o busto in avanti: togli peso e tieniti alle maniglie.</li>
+      <li><b>Lasciar riaprire di colpo</b>: tre secondi per tornare.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Adduttore lungo, grande adduttore, adduttore breve <span>· lavoro principale</span></div>
+      <div><i style="background:#d9641a"></i>Gracile, pettineo <span>· aiutano</span></div>
+      <div><i style="background:#e6c9bf"></i>Grande, medio e piccolo gluteo, tensore della fascia lata, piriforme, sartorio, quadricipite (retto femorale, vasto laterale, mediale e intermedio) <span>· a riposo</span></div>
+    </div>
+    <p class="note">La macchina è ricostruita dalle foto Technogym, dal disegno quotato del manuale (linea Element+, stessa meccanica) e dai filmati: le misure vanno confrontate con quella vera. Per lasciare in vista l’interno coscia non sono disegnati i muscoli dietro la coscia, che qui non fanno il movimento. Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: gli attacchi di ogni muscolo seguono le ossa, il resto si accorcia o si allunga mantenendo il suo volume.</p>
+  </div>
+</main>
+
+<script type="module">
+import {avvia,kit} from './gambe.js';
+avvia({
+  modello:'anca', da:.97, a:.13, centro:[0,.8,.15],
+  viste:{tq:[1.15,1.9,2.75],front:[0,2.0,2.9],side:[3.2,1.15,.35],back:[1.5,1.35,-2.55]},
+  testi:{
+    rest:['Partenza','Gambe aperte, schiena e testa appoggiate, mani sulle maniglie. I pesi sono già un poco sollevati.','inspira'],
+    push1:['Chiudi','Avvicina le ginocchia spingendo con l’interno coscia, non coi piedi.','espira'],
+    push2:['Chiudi','Continua piano e uguale da tutte e due le parti, col sedere fermo sul sedile.','espira'],
+    hold:['Pausa','I cuscini quasi si toccano. Un attimo fermo.',''],
+    ret:['Torna','Riapri frenando, tre secondi, fino alla partenza. I pesi non devono battere.','inspira']
+  },
+  // colore: rosso i principali, arancio chi aiuta, nessuno a riposo; att: quanto lavora
+  muscoli:{
+    addl:{nome:'adduttore lungo',strati:['sup'],colore:0xc21f14,att:1},
+    addm:{nome:'grande adduttore',strati:['sup','deep'],colore:0xc21f14,att:1},
+    addb:{nome:'adduttore breve',strati:['deep'],colore:0xc21f14,att:1},
+    grac:{nome:'gracile',strati:['sup'],colore:0xd9641a,att:0.75},
+    pett:{nome:'pettineo',strati:['sup'],colore:0xd9641a,att:0.65},
+    gmed:{nome:'medio gluteo',strati:['sup'],att:0},
+    gmin:{nome:'piccolo gluteo',strati:['deep'],att:0},
+    gmax:{nome:'grande gluteo',strati:['sup'],att:0},
+    tfl:{nome:'tensore della fascia lata',strati:['sup'],att:0},
+    pir:{nome:'piriforme',strati:['deep'],att:0},
+    sart:{nome:'sartorio',strati:['sup'],att:0},
+    rf:{nome:'retto femorale',strati:['sup'],att:0},
+    vl:{nome:'vasto laterale',strati:['sup'],att:0},
+    vm:{nome:'vasto mediale',strati:['sup'],att:0},
+    vi:{nome:'vasto intermedio',strati:['deep'],att:0}
+  },
+  macchina:R=>kit.macchinaAnca(R,true)                              // cuscini all’interno delle ginocchia
+});
+</script>
+</body>
+</html>

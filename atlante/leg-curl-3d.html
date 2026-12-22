@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leg Curl in 3D, versione atlante</title>
+<link rel="stylesheet" href="gambe.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<main>
+  <h1>Leg Curl in 3D <small style="font-weight:400;color:var(--muted);font-size:.9rem">versione atlante</small></h1>
+  <p class="sub">Technogym Selection, da seduti: si piegano le ginocchia spingendo il rullo in basso e indietro, per il dietro della coscia. Non è la Leg Extension, che fa il contrario. Trascina per girare intorno, rotella o due dita per avvicinarti.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="bar top">
+      <div class="grp" id="views">
+        <button data-v="side" aria-pressed="true">Di lato</button>
+        <button data-v="tq">Tre quarti</button>
+        <button data-v="back">Da dietro</button>
+        <button data-v="sotto">Da sotto</button>
+      </div>
+      <div class="grp" id="modes">
+        <button data-m="body">Corpo</button>
+        <button data-m="musc" aria-pressed="true">Muscoli</button>
+        <button data-m="deep">Muscoli profondi</button>
+      </div>
+      <button id="tags">Nascondi i nomi</button>
+      <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
+    </div>
+    <div id="tagLayer"></div>
+    <div class="nasc" id="nasc"></div>
+  </div>
+
+  <div class="card">
+    <div class="cue">
+      <div class="phase" id="phase">Partenza</div>
+      <div class="cueText" id="cueText"></div>
+      <div class="breath" id="breath"></div>
+    </div>
+    <div class="tempo" aria-hidden="true">
+      <div style="flex:.6;background:var(--rest)"></div>
+      <div style="flex:2;background:var(--pull)">piega · 2 s</div>
+      <div style="flex:.6;background:var(--hold)">pausa</div>
+      <div style="flex:3;background:var(--ret)">torna · 3 s</div>
+      <div class="mark" id="mark"></div>
+    </div>
+    <div class="controls">
+      <button id="play">Pausa</button>
+      <button id="slow" aria-pressed="false">Al rallentatore</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scorri il movimento">
+      <span class="count" id="count">Ripetizione 1 di 10</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Prima di cominciare</h2>
+    <ul class="setup">
+      <li><b>Per sederti</b>: premi il pulsante giallo della leva sul disco e portala avanti, i rulli si abbassano.</li>
+      <li><b>Sedile</b> (leva gialla sotto la maniglia sinistra): le ginocchia vanno appena oltre il bordo, all’altezza del centro del disco, col rullo alto appoggiato subito sotto.</li>
+      <li><b>Rullo basso</b>: dietro le caviglie, non a metà polpaccio. Si sposta tirando il pomello giallo in punta.</li>
+      <li><b>Peso</b>: il perno giallo nel pacco pesi. Scegline uno che riesci a frenare al ritorno: 3 serie da 8-12 ripetizioni.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Errori da evitare</h2>
+    <ul class="setup">
+      <li><b>Ginocchia lontane dal centro del disco</b>: sposta il sedile finché coincidono, se no il rullo striscia sulla gamba.</li>
+      <li><b>Sedere che si stacca</b> o schiena che si inarca: tieniti alle maniglie e togli peso.</li>
+      <li><b>Mezze ripetizioni</b>: riparti ogni volta da gambe quasi tese.</li>
+      <li><b>Peso che batte al ritorno</b>: tre secondi per tornare.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="legend">
+      <div><i style="background:#c21f14"></i>Bicipite femorale (capo lungo e capo breve), semitendinoso, semimembranoso <span>· lavoro principale</span></div>
+      <div><i style="background:#d9641a"></i>Gastrocnemio, gracile, sartorio, popliteo <span>· aiutano</span></div>
+      <div><i style="background:#e6c9bf"></i>Soleo, quadricipite (retto femorale, vasto laterale, mediale e intermedio) <span>· a riposo</span></div>
+    </div>
+    <p class="note">La macchina è ricostruita dal disegno quotato del manuale Technogym Selection e da due filmati: le misure vanno confrontate con quella vera. Nelle viste coi muscoli il sedile diventa trasparente, perché li coprirebbe. Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: gli attacchi di ogni muscolo seguono le ossa, il resto si accorcia o si allunga mantenendo il suo volume.</p>
+  </div>
+</main>
+
+<script type="module">
+import {avvia,kit} from './gambe.js';
+const {V,M,THREE,machine,mesh,rod,tube,rbox,ghost,lerp}=kit;
+
+// la leva gira su un disco grande alla destra di chi siede, col centro all’altezza delle ginocchia; porta due rulli che girano con la gamba
+function macchinaLegCurl(R){
+  const F=R.floor, Y=h=>F+h, base=kit.sedile(R,{zf:.31,w:.42,sottile:true}), [,ky,kz]=R.knee, sotto=base-.075, XD=-.33;
+  kit.schienale(R); kit.maniglie(R,{x0:.17});
+  // telaio a terra, montante del sedile, sostegno dello schienale
+  rbox(.1,.06,1.1,.02,M.frame,machine).position.set(0,Y(.04),-.12);
+  rbox(.95,.06,.1,.02,M.frame,machine).position.set(-.27,Y(.04),-.5);
+  rbox(.95,.06,.1,.02,M.frame,machine).position.set(-.27,Y(.04),.26);
+  ghost(rod(V(0,Y(.05),-.02),V(0,sotto,-.02),.045,M.frame,machine),'sedile');
+  ghost(rod(V(0,Y(.05),-.5),V(0,.88,-.52),.035,M.frame,machine),'dietro');
+  ghost(rod(V(0,sotto-.02,.0),V(0,sotto-.02,-.45),.03,M.frame,machine),'sedile');
+  ghost(rod(V(0,.86,-.515),V(0,.83,-.36),.026,M.frame,machine),'dietro');
+  kit.torre(R,{x:-.6,z:-.06,h:1.485,w:.5,d:.28,gira:Math.PI/2});
+  // disco fisso alla torre, coi fori, e la leva ROM col pulsante giallo
+  const disco=mesh(new THREE.CylinderGeometry(.17,.17,.03,56),M.plate,machine); disco.rotation.z=Math.PI/2; disco.position.set(XD-.05,ky,kz);
+  for(let i=0;i<9;i++){ const a=.5+i*.28, f=mesh(new THREE.CylinderGeometry(.009,.009,.034,12),M.frame,machine); f.rotation.z=Math.PI/2; f.position.set(XD-.049,ky+.14*Math.sin(a),kz+.14*Math.cos(a)); }
+  rod(V(-.6,Y(.05),kz-.06),V(-.6,ky+.02,kz-.06),.035,M.frame,machine); rod(V(-.6,ky,kz),V(XD-.05,ky,kz),.045,M.dark,machine); rod(V(-.6,ky,kz-.02),V(-.6,ky-.02,.1),.035,M.frame,machine);
+  rod(V(XD-.075,ky,kz),V(XD-.075,ky+.27,kz+.10),.014,M.dark,machine); rod(V(XD-.075,ky+.27,kz+.10),V(XD-.075,ky+.32,kz+.119),.017,M.yellow,machine);
+  // leva del sedile, sotto la maniglia sinistra
+  rod(V(.14,sotto,.02),V(.27,sotto-.01,.03),.009,M.dark,machine); rod(V(.255,sotto-.01,.03),V(.30,sotto-.012,.033),.014,M.yellow,machine);
+  // leva coi due rulli e il contrappeso
+  const g=new THREE.Group(); g.position.set(0,ky,kz); machine.add(g);
+  const ra=.055, rb=.05, A=R.rullo_alto, B=R.rullo_basso, za=A.pelle+ra-.002, zb=B.pelle-rb+.002;
+  const mozzo=mesh(new THREE.CylinderGeometry(.06,.06,.035,32),M.dark,g); mozzo.rotation.z=Math.PI/2; mozzo.position.set(XD,0,0);
+  tube([V(XD,.02,0),V(XD,-.14,-.005),V(XD,-B.lungo-.06,zb*.75)],.021,M.frame,g);
+  rod(V(XD,.02,0),V(XD,.25,.0),.018,M.frame,g); { const c=mesh(new THREE.CylinderGeometry(.075,.075,.04,36),M.plate,g); c.rotation.z=Math.PI/2; c.position.set(XD,.27,0); }
+  const rullo=(y,z,r,x0,x1)=>{ const m=mesh(new THREE.CapsuleGeometry(r,x1-x0-2*r*.35,8,28),M.pad,g); m.scale.y=1; m.rotation.z=Math.PI/2; m.position.set((x0+x1)/2,y,z); };
+  rod(V(XD,-A.lungo,0),V(XD,-A.lungo,za),.016,M.frame,g); rod(V(XD,-A.lungo,za),V(.25,-A.lungo,za),.012,M.dark,g); rullo(-A.lungo,za,ra,-.2,.2);
+  rod(V(XD,-B.lungo,zb*.75),V(XD,-B.lungo,zb),.016,M.frame,g); rod(V(XD,-B.lungo,zb),V(.27,-B.lungo,zb),.012,M.dark,g); rullo(-B.lungo,zb,rb,-.215,.215);
+  rod(V(XD,-B.lungo-.05,zb*.75),V(XD,-B.lungo-.10,zb*.78),.02,M.yellow,g);
+  return u=>{ g.rotation.x=-lerp(R.stinco[0],R.stinco[1],u); };
+}
+avvia({
+  modello:'leg-curl', da:0, a:1, centro:[-.04,.72,.2],
+  viste:{side:[3.1,1.05,.6],tq:[1.9,1.5,2.35],back:[1.75,.75,-2.35],sotto:[1.75,-.75,1.0]},
+  testi:{
+    rest:['Partenza','Gambe quasi tese, rullo dietro le caviglie. Schiena e testa appoggiate, mani sulle maniglie.','inspira'],
+    push1:['Piega','Spingi il rullo in basso e indietro coi talloni. Le cosce restano appoggiate al sedile.','espira'],
+    push2:['Piega','Porta i talloni sotto il sedile, tirando col dietro della coscia. Il sedere non si stacca.','espira'],
+    hold:['Pausa','Ginocchia ben piegate. Un attimo fermo.',''],
+    ret:['Torna','Risali frenando, tre secondi, fino quasi a gambe tese. I pesi non si toccano.','inspira']
+  },
+  // colore: rosso i principali, arancio chi aiuta, nessuno a riposo; att: quanto lavora
+  muscoli:{
+    bfl:{nome:'bicipite femorale, capo lungo',strati:['sup'],colore:0xc21f14,att:1},
+    bfb:{nome:'bicipite femorale, capo breve',strati:['sup','deep'],colore:0xc21f14,att:1},
+    st:{nome:'semitendinoso',strati:['sup'],colore:0xc21f14,att:1},
+    sm:{nome:'semimembranoso',strati:['sup','deep'],colore:0xc21f14,att:1},
+    gast:{nome:'gastrocnemio',strati:['sup'],colore:0xd9641a,att:0.7},
+    sol:{nome:'soleo',strati:['sup','deep'],att:0},
+    pop:{nome:'popliteo',strati:['deep'],colore:0xd9641a,att:0.7},
+    grac:{nome:'gracile',strati:['sup'],colore:0xd9641a,att:0.6},
+    sart:{nome:'sartorio',strati:['sup'],colore:0xd9641a,att:0.5},
+    rf:{nome:'retto femorale',strati:['sup'],att:0},
+    vl:{nome:'vasto laterale',strati:['sup'],att:0},
+    vm:{nome:'vasto mediale',strati:['sup'],att:0},
+    vi:{nome:'vasto intermedio',strati:['deep'],att:0}
+  },
+  macchina:macchinaLegCurl
+});
+</script>
+</body>
+</html>
