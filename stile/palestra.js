@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   /* striscia degli altri esercizi e fondo pagina */
   const qui=document.body.dataset.esercizio;
   if(qui&&!document.documentElement.classList.contains('cornice')){
-    const giro=ESERCIZI.findIndex(e=>e[0]===qui), lista=[...ESERCIZI.slice(giro+1),...ESERCIZI.slice(0,giro)], R=document.body.dataset.radice||'../';
+    const giro=ESERCIZI.findIndex(e=>e[0]===qui), lista=[...ESERCIZI.slice(giro+1),...ESERCIZI.slice(0,giro)], R=document.body.dataset.radice??'../';
     document.querySelector('main').insertAdjacentHTML('beforeend',`<section class="altri"><h2>Altri <b>esercizi</b></h2><div class="striscia">${lista.map(([id,zona,nome])=>
       `<a class="carta" href="${R}atlante/${id}-3d.html"><img src="${R}immagini/${id}.webp" alt="" width="600" height="800" loading="lazy"><video src="${R}immagini/${id}.mp4" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video><span><small>${zona}</small><strong>${nome}</strong></span></a>`).join('')}</div></section>`);
     document.body.insertAdjacentHTML('beforeend',`<footer class="pie"><p>Indicazioni generali, non sostituiscono un istruttore. Pagina personale, non collegata a Technogym né ad altre aziende. <a href="${R}index.html#sapere">Fonti e licenze</a></p></footer>`);
