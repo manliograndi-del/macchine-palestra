@@ -45,7 +45,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button><button id="aria">Mostra i polmoni</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -94,7 +94,7 @@
       <div><i style="background:#c21f14"></i>Trapezio e romboidi <span>· lavoro principale</span></div>
       <div><i style="background:#d9695c"></i>Gran dorsale e grande rotondo <span>· aiutano</span></div>
       <div><i style="background:#d9641a"></i>Deltoide posteriore, bicipite, sottospinato <span>· aiutano</span></div>
-      <div><i style="background:#e6c9bf"></i>Deltoide anteriore e medio <span>· quasi a riposo</span></div>
+      <div><i style="background:#e6c9bf"></i>Deltoide anteriore e medio, retto dell’addome, obliquo esterno <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato; i muscoli piatti della schiena scivolano sulle costole e, accorciandosi, si ispessiscono; tutti si gonfiano quando lavorano. La macchina è ricostruita dalle figure del manuale Technogym Selection Low Row: le misure vanno confrontate con quella vera.</p>
     <div class="azioni sinistra versione"><a class="tasto vuoto" href="../low-row-3d.html">Versione 1, più semplice</a><a class="tasto vuoto" href="../confronto.html">Metti a confronto</a></div>
@@ -259,7 +259,7 @@ fetch('low-row-rig.json').then(r=>r.json()).then(rig=>{
   RIG=rig; REST={1:joints(1,0,HAND0.y,HAND0.z), [-1]:joints(-1,0,HAND0.y,HAND0.z)};
   pad.position.z=rig.chestFront+.034;
   // il petto è appoggiato al cuscinetto: l'aria allarga soprattutto i fianchi e la pancia
-  resp=creaRespiro({gruppo:scene,spalla:rig.SN,ampiezza:{petto:.0015,fianchi:.014,pancia:.016,su:.003},tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>etichette&&etichette.rifai();
+  resp=creaRespiro({gruppo:scene,spalla:rig.SN,ampiezza:{petto:.0015,fianchi:.014,pancia:.016,su:.003},addome:true,polmoni:true,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>etichette&&etichette.rifai();
   new GLTFLoader().load('low-row.glb',g=>{
   const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
   for(const o of list){
@@ -497,7 +497,7 @@ function applyMode(){
   for(const m of muscles) m.mesh.visible=musc && (m.layer==='arm' || (deep?m.layer==='deep':m.layer==='sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
-  if(resp) resp.mostra(musc);
+  if(resp) resp.mostra(musc,deep);
   if(etichette) etichette.rifai();
   $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }

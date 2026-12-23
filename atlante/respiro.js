@@ -18,8 +18,10 @@ export function fiato(t,[parte,sforzo,pausa,ritorno]){
 
 /* gruppo: dove stanno i pezzi del corpo   spalla: la spalla di questo modello (per sapere di quanto e' spostato)
    ampiezza, in metri: petto (in avanti), fianchi (per lato), pancia (in avanti), su (le costole salgono)
-   organi: false per la sola figura, senza polmoni (corpi di un altro atlante) */
-export function creaRespiro({gruppo,spalla,ampiezza={},organi=true,file='respiro.glb',tasto,riquadro}){
+   organi: false per la sola figura, senza polmoni (corpi di un altro atlante)
+   addome: true per aggiungere retto dell'addome e obliquo esterno, a riposo (addome.glb), dove il modello della pagina non li ha gia'
+   polmoni: true per farli vedere gia' all'apertura; il tasto li nasconde o li rimette in ogni caso */
+export function creaRespiro({gruppo,spalla,ampiezza={},organi=true,addome=false,polmoni=false,file='respiro.glb',tasto,riquadro}){
   const A={petto:.013,fianchi:.010,pancia:.016,su:.005,...ampiezza}, off=new THREE.Vector3(...spalla).sub(new THREE.Vector3(...SPALLA));
   const U={uAria:{value:0},uOff:{value:off},uAmp:{value:new THREE.Vector4(A.petto,A.fianchi,A.pancia,A.su)}};
   const GLSL=`
@@ -55,23 +57,32 @@ vec3 respira(vec3 p){
 
   const R={gruppo:new THREE.Group(),voci:[],nomi:{polm:'polmoni',diaf:'diaframma',trac:'trachea e bronchi'},colori:{polm:'#e79a9c',diaf:'#b5483a',trac:'#cfe0e6'},pronto:!organi,segui};
   const ROSA=new THREE.Color(0xf0a5a6), SCURO=new THREE.Color(0xb87377), FERMO=new THREE.Color(0xc98f80), LAVORA=new THREE.Color(0xb8321f);
-  let vista=false, voluti=false, mP, mD;                 // polmoni nascosti all'inizio (Manlio: "fanno impressione"); il tasto li fa vedere
-  const applica=()=>{ for(const v of R.voci) for(const m of [v.mesh,v.twin]) if(m) m.visible=vista&&voluti; };
+  let vista=false, voluti=polmoni, sopra=true, pance=[], mP, mD;   // all'apertura: nascosti in affondo e Flexability, in vista nelle sei macchine da seduti
+  const applica=()=>{ for(const v of R.voci) for(const m of [v.mesh,v.twin]) if(m) m.visible=vista&&(pance.includes(v)?sopra:voluti); };
   if(organi){
     mP=new THREE.MeshStandardMaterial({color:SCURO,roughness:.6}); mD=new THREE.MeshStandardMaterial({color:FERMO,roughness:.55,side:THREE.DoubleSide});
     const mT=new THREE.MeshStandardMaterial({color:0xcfe0e6,roughness:.6});
-    for(const m of [mP,mD,mT]) segui(m,.030);
+    const mA=[0,1].map(()=>new THREE.MeshStandardMaterial({color:0xd9b1a6,roughness:.55,side:THREE.DoubleSide}));   // retto e obliquo: stesso colore dei muscoli a riposo
+    for(const m of [mP,mD,mT]) segui(m,.030); for(const m of mA) segui(m);
     R.gruppo.position.copy(off); gruppo.add(R.gruppo);
     // i pezzi stanno gia' nelle coordinate di respiro.glb: per loro lo spostamento e' zero
-    for(const m of [mP,mD,mT]){ const f=m.onBeforeCompile; m.onBeforeCompile=s=>{ f(s); s.uniforms.uOff={value:new THREE.Vector3()}; }; m.customProgramCacheKey=()=>'respiro-organi'; }
+    for(const m of [mP,mD,mT,...mA]){ const f=m.onBeforeCompile; m.onBeforeCompile=s=>{ f(s); s.uniforms.uOff={value:new THREE.Vector3()}; }; m.customProgramCacheKey=()=>'respiro-organi'; }
+    let mancano=addome?2:1; const arrivato=()=>{ if(--mancano) return; R.voci.push(...pance); R.pronto=true; applica(); if(R.quandoPronto) R.quandoPronto(); };
+    if(addome) new GLTFLoader().load('addome.glb',g=>{
+      const P={}; g.scene.traverse(o=>{ if(o.isMesh) P[o.name]=o; });
+      pance=['ra','eo'].map((key,i)=>{ const mesh=P['m_'+key]; mesh.material=mA[i]; mesh.castShadow=false; mesh.frustumCulled=false;
+        const twin=new THREE.Mesh(mesh.geometry,mA[i]); twin.scale.x=-1; twin.frustumCulled=false; mesh.parent.add(twin); return {key,mesh,twin}; });   // il destro è lo specchio
+      Object.assign(R.nomi,{ra:'retto dell’addome',eo:'obliquo esterno'}); Object.assign(R.colori,{ra:'#e6c9bf',eo:'#e6c9bf'});
+      R.gruppo.add(g.scene); arrivato();
+    },undefined,arrivato);
     new GLTFLoader().load(file,g=>{
       const P={}; g.scene.traverse(o=>{ if(o.isMesh) P[o.name]=o; });
       for(const n in P){ const o=P[n]; o.material=n==='diaframma'?mD:n==='trachea'?mT:mP; o.castShadow=false; o.frustumCulled=false; }
       R.voci=[{key:'polm',mesh:P.polmoneL,twin:P.polmoneR},{key:'diaf',mesh:P.diaframma},{key:'trac',mesh:P.trachea}];
-      R.gruppo.add(g.scene); R.pronto=true; applica(); if(R.quandoPronto) R.quandoPronto();
-    },undefined,()=>{ R.pronto=true; if(tasto) tasto.hidden=true; if(R.quandoPronto) R.quandoPronto(); });   // senza polmoni la pagina funziona lo stesso
+      R.gruppo.add(g.scene); arrivato();
+    },undefined,()=>{ if(tasto) tasto.hidden=true; arrivato(); });   // senza polmoni la pagina funziona lo stesso
   }
-  R.mostra=v=>{ vista=v; applica(); if(tasto) tasto.disabled=!v; };     // nelle viste coi muscoli si', sul corpo intero no
+  R.mostra=(v,profondi=false)=>{ vista=v; sopra=!profondi; applica(); if(tasto) tasto.disabled=!v; };     // nelle viste coi muscoli si', sul corpo intero no; gli addominali solo coi muscoli in superficie
   R.vuoi=v=>{ voluti=v; applica(); if(tasto) tasto.textContent=v?'Nascondi i polmoni':'Mostra i polmoni'; if(R.cambiato) R.cambiato(); };
   R.aggiorna=({aria,verso})=>{
     U.uAria.value=aria;
@@ -79,6 +90,6 @@ vec3 respira(vec3 p){
     if(barra){ barra.style.width=(aria*100).toFixed(1)+'%'; scritta.textContent=verso>0?'i polmoni si riempiono':verso<0?'l’aria esce':'l’aria è uscita'; }
   };
   R.valore=()=>U.uAria.value;
-  if(tasto) tasto.onclick=()=>R.vuoi(!voluti);
+  if(tasto){ tasto.onclick=()=>R.vuoi(!voluti); if(voluti) tasto.textContent='Nascondi i polmoni'; }
   return R;
 }

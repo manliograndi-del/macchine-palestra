@@ -45,7 +45,7 @@
         <button data-m="musc" aria-pressed="true">Muscoli</button>
         <button data-m="deep">Muscoli profondi</button>
       </div>
-      <button id="tags">Nascondi i nomi</button><button id="aria">Mostra i polmoni</button>
+      <button id="tags">Nascondi i nomi</button><button id="aria">Nascondi i polmoni</button>
       <span class="hint">trascina · gira &nbsp; rotella · zoom</span>
     </div>
     <div id="tagLayer"></div>
@@ -113,7 +113,7 @@
     <div class="legend">
       <div><i style="background:#c21f14"></i>Gran dorsale <span>· lavoro principale</span></div>
       <div><i style="background:#d9641a"></i>Grande rotondo, bicipite, brachiale, deltoide posteriore <span>· aiutano</span>; trapezio e romboidi <span>· abbassano e stringono le scapole</span></div>
-      <div><i style="background:#e6c9bf"></i>Gran pettorale, deltoide anteriore e medio, sottospinato, tricipite <span>· quasi a riposo</span></div>
+      <div><i style="background:#e6c9bf"></i>Gran pettorale, deltoide anteriore e medio, sottospinato, tricipite, retto dell’addome, obliquo esterno <span>· quasi a riposo</span></div>
     </div>
     <p class="note">Pelle, scheletro e muscoli vengono da un solo corpo: <i>Z-Anatomy, the libre 3D atlas of anatomy</i> (licenza CC BY-SA 4.0), derivato da <i>BodyParts3D, © The Database Center for Life Science</i>. Il modello di questa pagina è distribuito con la stessa licenza CC BY-SA 4.0. Messo in posa in Blender: ogni muscolo segue le ossa a cui è attaccato, il gran dorsale scivola sul torace verso l’omero e, accorciandosi, si ispessisce. Alzando le braccia anche la scapola sale e ruota, come misurato negli studi sulla spalla. La macchina è ricostruita dal disegno quotato del manuale Technogym e da tre filmati: le misure vanno confrontate con quella vera.</p>
   </section>
@@ -313,7 +313,7 @@ fetch('vertical-traction-rig.json').then(r=>r.json()).then(rig=>{
   world.position.y=-rig.floor;                                     // piedi a terra
   body.position.set(...rig.hp); body.rotation.x=-rig.tilt; bodyIn.position.set(-rig.hp[0],-rig.hp[1],-rig.hp[2]);
   buildMachine(rig); addBack(rig);
-  resp=creaRespiro({gruppo:bodyIn,spalla:rig.S,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>etichette&&etichette.rifai();
+  resp=creaRespiro({gruppo:bodyIn,spalla:rig.S,addome:true,polmoni:true,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>etichette&&etichette.rifai();
   new GLTFLoader().load('vertical-traction.glb',g=>{
   const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
   for(const o of list){
@@ -453,7 +453,7 @@ function applyMode(){
   for(const m of muscles) m.twin.visible=m.mesh.visible=musc && (m.layer==='arm' || m.layer===(deep?'deep':'sup'));
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
-  if(resp) resp.mostra(musc);
+  if(resp) resp.mostra(musc,deep);
   if(etichette) etichette.rifai();
   $('tags').disabled=!musc;                                      // sul corpo intero non ci sono nomi
 }

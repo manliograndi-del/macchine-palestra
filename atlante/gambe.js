@@ -190,7 +190,7 @@ function carica(){
     RIG=rig; world.position.y=-rig.floor;                              // piedi a terra
     body.position.set(...rig.hp); body.rotation.x=-rig.tilt; bodyIn.position.set(-rig.hp[0],-rig.hp[1],-rig.hp[2]);
     muovi=C.macchina(rig);
-    resp=creaRespiro({gruppo:bodyIn,spalla:rig.S,ampiezza:C.respiro,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>tags&&tags.rifai();
+    resp=creaRespiro({gruppo:bodyIn,spalla:rig.S,ampiezza:C.respiro,addome:true,polmoni:true,tasto:$('aria'),riquadro:$('breath')}); resp.segui(M.skin); resp.segui(M.bone); resp.cambiato=()=>tags&&tags.rifai();
     new GLTFLoader().load(C.modello+'.glb',g=>{
       const list=[]; g.scene.traverse(o=>{if(o.isMesh) list.push(o);});
       for(const o of list){
@@ -294,7 +294,7 @@ function applyMode(){
   for(const n in parts) if(isBone(n)) parts[n].visible=musc;
   for(const b of $('modes').children) b.setAttribute('aria-pressed',b.dataset.m===mode);
   $('tags').disabled=!musc;                                          // sul corpo intero non ci sono nomi
-  if(resp) resp.mostra(musc);
+  if(resp) resp.mostra(musc,st==='deep');
   if(tags) tags.rifai();
 }
 function setTags(v){showTags=v; $('tags').textContent=v?'Nascondi i nomi':'Mostra i nomi';}
